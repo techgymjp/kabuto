@@ -164,7 +164,7 @@ ur: { name: 'اردو', rtl: 1, title: 'بھونرا پچھاڑ', desc: 'اپن�
   pause: 'وقفہ', resume: 'جاری رکھیں', retryq: 'اسی حریف سے دوبارہ؟', retry: 'اشتہار دیکھ کر دوبارہ کوشش', giveup: 'نتیجہ دیکھیں', retries: 'دوبارہ کوششیں: {n}', privacy: 'رازداری کی پالیسی', adset: 'اشتہار کی ترتیبات' },
 sw: { name: 'Kiswahili', title: 'Rusha Mbawakawa', desc: 'Ingiza pembe chini ya mpinzani, subiri miguu iinuke, kisha mrushe kutoka mtini! Sumo ya mbawakawa ya 3D kwa kidole kimoja.',
   loading: 'Inapakia', play: 'Cheza', how: 'Jinsi ya kucheza', back: 'Rudi', again: 'Tena', home: 'Mwanzo', share: 'Shiriki', copied: 'Imenakiliwa', saved: 'Picha imehifadhiwa, maandishi yamenakiliwa', sound: 'Sauti', lang: 'Lugha',
-  close: 'Chupuchupu!', win: 'Umemrusha!', lose: 'Umerushwa', early: 'Mapema mno!', slip: 'Bado mguu mmoja!', letgo: 'Achilia!', best: 'Rekodi', newbest: 'Rekodi mpya!',
+  close: 'Nusura!', win: 'Umemrusha!', lose: 'Umerushwa', early: 'Mapema mno!', slip: 'Bado mguu mmoja!', letgo: 'Achilia!', best: 'Rekodi', newbest: 'Rekodi mpya!',
   s1: 'Telezesha kidole juu ili ukaribie na kuingiza pembe chini ya mpinzani.', s2: 'Endelea kushikilia na usubiri. Miguu yake inainuka mmoja mmoja na kung’aa.', s3: 'Miguu 4 au zaidi ikiinuka, telezesha juu kwa haraka ili umrushe.', s4: 'Ukiwahi, pembe itateleza. Ukichelewa, miguu yako itainuka: ikifika 3, unarushwa wewe.', s5: 'Mpinzani akiingiza pembe kwanza, achilia kidole. Shikilia shina kwa nguvu, naye atakupa nafasi.',
   pc: 'Kwenye kompyuta', pc1: 'Kipanya: shikilia kitufe na ukisogeze kama kidole.', pc2: 'Kibodi: shikilia ↑ kusonga mbele na kuinua, bonyeza Space kurusha, achilia ↑ kushikilia shina.',
   shareLose: 'Nimerushwa kutoka mtini! Wakati ujao nitashinda.',
