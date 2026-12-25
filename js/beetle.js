@@ -124,12 +124,12 @@ export class Beetle {
       f: mk(A.femur, this.legMat, this.root), t: mk(A.tibia, this.legMat, this.root), plant: V(0, 0, 0), step: 0,
     }));
     this.pitch = 0; this.headPitch = 0; this.height = 0.44; this.open = 0; this.flail = 0; this.time = Math.random() * 9;
-    this.walk = 0; this.roll = 0;
+    this.walk = 0; this.roll = 0; this.belly = 0; // belly 1=あおむけで足が腹側へ
   }
   setLeg(i, up) { const l = this.legs[i]; l.up = up; const m = up ? this.upMat : this.legMat; l.f.material = m; l.t.material = m; }
   clean() { // 次の勝負へ向けて、姿勢をすべて戻す
     this.resetLegs(); this.legs.forEach((l) => { l.k = 0; });
-    Object.assign(this, { pitch: 0, headPitch: 0, open: 0, flail: 0, height: 0.44, roll: 0, walkAmt: 0, slide: 0, jaw: 0 });
+    Object.assign(this, { pitch: 0, headPitch: 0, open: 0, flail: 0, height: 0.44, roll: 0, walkAmt: 0, slide: 0, jaw: 0, belly: 0 });
     this.root.position.x = 0;
   }
   resetLegs() { for (let i = 0; i < 6; i++) this.setLeg(i, 0); }
@@ -153,12 +153,12 @@ export class Beetle {
       const w = this.walkAmt || 0;
       const px = fx * l.side, plant = V(px, fy + gait * 0.16 * w, 0.03 - px * px * 0.155 + Math.max(0, Math.cos(this.walk * 5 + ((l.row + (l.side > 0 ? 1 : 0)) % 2) * Math.PI)) * 0.14 * w);
       const kick = Math.sin(time * 13 + l.ph), kick2 = Math.cos(time * 10 + l.ph * 2);
-      const air = V((fx + 0.12) * l.side, fy * 0.9 + kick * 0.2, 0.62 + kick2 * 0.16).applyMatrix4(body.matrix);
+      const air = V((fx + 0.12) * l.side, fy * 0.9 + kick * 0.2, 0.62 - this.belly * 1.35 + kick2 * 0.16).applyMatrix4(body.matrix);
       const foot = plant.lerp(air, l.k);
       // ひざは外側・上へ張り出す
       const mid = hip.clone().add(foot).multiplyScalar(0.5);
       const len = hip.distanceTo(foot), bend = Math.sqrt(Math.max(0.02, 0.72 * 0.72 - len * len / 4));
-      const knee = mid.add(V(l.side * 0.25, (l.row - 1) * -0.3, 1).normalize().multiplyScalar(bend * 0.9));
+      const knee = mid.add(V(l.side * 0.25, (l.row - 1) * -0.3, 1 - this.belly * 1.5).normalize().multiplyScalar(bend * 0.9));
       seg(l.f, hip, knee); seg(l.t, knee, foot);
     }
     const o = this.open;

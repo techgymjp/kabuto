@@ -50,7 +50,12 @@ export const TUNING = {
   distance: { base: 2.4, perLeg: 0.7, power: 1.2, wait: 2.2 }, // 飛距離(m)
   flight: {
     slowmo: 0.2, slowmoTime: 0.75, // 投げた瞬間のスロー（実時間）
-    speedOut: 3.0, speedUp: 6.2, gravity: 9, spin: 7.5,
+    speedOut: 3.0, speedUp: 7.0, gravity: 16, spin: 8.5,
+    reach: [0.5, 0.12],            // 飛距離(m)が伸びるほど、実際の軌道も遠くなる（基本, 1mごと）
+    branches: [-6.5, -13],         // 落ちる途中で枝葉に当たる高さ
+    bounceUp: 2.6, bounceKeep: 0.8, // 当たったときのはね上がりと、横の勢いの残り
+    fast: 3,                       // 落下中に触れると、この倍率で早送り
+    shots: { toss: 0.1, spin: 0.62, branch: 0.1, land: 0.4 }, // 連続写真を撮る時刻（投げてから2つ、当たってから、着地してから）
   },
   quality: { mobileDpr: 1.5, desktopDpr: 2, minDpr: 1, slowFrameMs: 21 },
 };

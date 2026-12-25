@@ -4,7 +4,7 @@
 
 公開先: https://techgymjp.github.io/kabuto/
 
-いまは企画書の**段階2**までの試作です。カナブン、ノコギリクワガタ、大きなカブトムシの3種類と、負けるまで続く勝ち抜きがあります。
+いまは企画書の**段階3**までの試作です。カナブン、ノコギリクワガタ、大きなカブトムシの3種類と、負けるまで続く勝ち抜き、いちばん飛んだ投げの連続写真があります。
 
 ## 公開のしかた
 
@@ -27,6 +27,7 @@ python3 -m http.server 8000
 | `js/main.js` | 画面の切りかえ、入力、演出 |
 | `js/scene.js` / `js/beetle.js` | 森と幹とカメラ／カブトムシ |
 | `js/audio.js` | 効果音。計算で作り、開始前にすべて用意する |
+| `js/card.js` | 連続写真をまとめたシェア用の画像 |
 | `js/i18n.js` | 20言語の文言 |
 | `vendor/three.min.js` | three.js 0.188.0 から、使う部品だけを esbuild でまとめたもの（MIT） |
 | `fonts/dela-subset.woff2` | Dela Gothic One の一部の文字（SIL OFL 1.1）。題名の文字を変えたら作り直す |

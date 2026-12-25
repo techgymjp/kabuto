@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.min.js';
 import { TUNING as T } from './tuning.js';
 import { merge, mat4 } from './beetle.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-export const R = 3.2, GROUND = -15;
+export const R = 3.2, GROUND = -20;
 const AZ = 0.6; // 幹の正面から横へずらす角度。左右の足が両方見える
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -47,8 +47,8 @@ export class Stage {
     this.home(0, true); this.resize();
   }
   buildTrunk() {
-    const tex = bark(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(5, 5);
-    const g = new THREE.CylinderGeometry(R, R + 0.05, 44, this.lite ? 40 : 72, this.lite ? 36 : 80, true);
+    const tex = bark(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(5, 6);
+    const g = new THREE.CylinderGeometry(R, R + 0.05, 52, this.lite ? 40 : 72, this.lite ? 42 : 94, true);
     const P = g.attributes.position;
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(x, z);
@@ -68,7 +68,7 @@ export class Stage {
   }
   buildForest() {
     const s = this.scene, trunks = [], n = this.lite ? 11 : 22;
-    for (let i = 0; i < n; i++) { const a = rnd(-2.9, -0.5), d = rnd(13, 36), r = rnd(0.4, 1.5); trunks.push({ geo: new THREE.CylinderGeometry(r * 0.8, r, 60, 7, 1, true), color: '#0c2027', m: mat4([Math.sin(a) * d, 8, Math.cos(a) * d - 4], [1, 1, 1], [0, 0, rnd(-0.06, 0.06)]) }); }
+    for (let i = 0; i < n; i++) { const a = rnd(-2.9, -0.5), d = a > -1.8 ? rnd(25, 38) : rnd(13, 36), r = rnd(0.4, 1.5); trunks.push({ geo: new THREE.CylinderGeometry(r * 0.8, r, 60, 7, 1, true), color: '#0c2027', m: mat4([Math.sin(a) * d, 8, Math.cos(a) * d - 4], [1, 1, 1], [0, 0, rnd(-0.06, 0.06)]) }); }
     s.add(new THREE.Mesh(merge(trunks), new THREE.MeshBasicMaterial({ vertexColors: true })));
     const gt = litter(); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(9, 9);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshLambertMaterial({ map: gt, color: '#9ab0a0' }));
@@ -91,9 +91,16 @@ export class Stage {
     s.add(L);
     const br = [[[-5.2, 4.6, 1.2], 4], [[-5.6, -6.6, 1.5], 4.4]].map(([p, len]) => ({ geo: new THREE.CylinderGeometry(0.05, 0.14, len, 5), color: '#4b3428', m: mat4([p[0] + len / 2 - 0.6, p[1] - 0.25, p[2] - 0.2], [1, 1, 1], [0, 0, Math.PI / 2 - 0.15]) }));
     s.add(new THREE.Mesh(merge(br), new THREE.MeshLambertMaterial({ vertexColors: true })));
+    // 落ちる途中で当たる枝。投げた瞬間に、軌道の上へ置く
+    this.branches = [0, 1].map(() => {
+      const list = [{ geo: new THREE.CylinderGeometry(0.05, 0.17, 8, 5), color: '#5a3d2c', m: mat4([3.2, -0.1, -1.2], [1, 1, 1], [0, 0.32, Math.PI / 2 - 0.1]) }];
+      for (let i = 0; i < (this.lite ? 20 : 34); i++) list.push({ geo: leaf.clone(), color: greens[i % 4], m: mat4([rnd(-1.8, 2.4), rnd(-0.5, 0.35), rnd(-1.5, 1.2)], Array(3).fill(rnd(0.8, 1.5)), [rnd(1, 2.3), rnd(-0.5, 0.5), rnd(0, 6.3)]) });
+      const g = new THREE.Mesh(merge(list), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      g.visible = false; g.swing = 9; s.add(g); return g;
+    });
     // ほたる
     const F = this.lite ? 16 : 34, fp = new Float32Array(F * 3);
-    this.flyBase = Array.from({ length: F }, () => [rnd(-13, -3), rnd(-13, 7), rnd(-9, 3), rnd(0, 6)]);
+    this.flyBase = Array.from({ length: F }, () => [rnd(-13, -3), rnd(-19, 7), rnd(-9, 3), rnd(0, 6)]);
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
     this.flies = new THREE.Points(fg, new THREE.PointsMaterial({ map: gl, color: '#d8ff7a', size: 0.42, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     this.flies.frustumCulled = false; s.add(this.flies);
@@ -132,7 +139,10 @@ export class Stage {
   follow(p, dist, lift, ease = 3) {
     this.goalPos = V(p.x + Math.sin(AZ) * dist, Math.max(GROUND + 1.6, p.y + lift), Math.max(p.z + Math.cos(AZ) * dist, 4.6)); this.goalLook = p.clone(); this.ease = ease;
   }
+  // 当たった枝が、しなって戻る
+  hitBranch(i) { this.branches[i].swing = 0; }
   update(dt, real, time) {
+    for (const b of this.branches) if (b.visible) { b.swing += dt; b.rotation.z = Math.exp(-b.swing * 2.2) * Math.sin(b.swing * 13) * 0.3; }
     const k = 1 - Math.exp(-real * this.ease);
     this.camPos.lerp(this.goalPos, k); this.camLook.lerp(this.goalLook, Math.min(1, k * 1.6));
     this.shake *= Math.exp(-real * 7);
@@ -147,6 +157,14 @@ export class Stage {
       o.position.copy(p.p); o.rotation.set(p.r, p.r * 0.7, p.r * 1.3); o.scale.setScalar(p.life > 0 ? p.s * Math.min(1, p.life * 3) : 0.0001); o.updateMatrix(); this.pm.setMatrixAt(i, o.matrix);
     });
     this.pm.instanceMatrix.needsUpdate = true;
+  }
+  // 描いた直後の画面から、at を中心に正方形で切り取る
+  snap(at, size) {
+    const src = this.renderer.domElement, w = src.width, h = src.height, p = at.clone().project(this.camera), q = Math.min(w, h);
+    const fit = (c, full) => Math.max(0, Math.min(full - q, c - q / 2));
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    c.getContext('2d').drawImage(src, fit((p.x + 1) / 2 * w, w), fit((1 - p.y) / 2 * h, h), q, q, 0, 0, size, size);
+    return c;
   }
   render() { this.renderer.render(this.scene, this.camera); }
 }
