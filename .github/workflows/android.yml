@@ -61,7 +61,13 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        # 部品の配布元が一時的に拒否することがあるので、間をおいて3回まで試す
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon && exit 0
+            [ $i -lt 3 ] && sleep $((i * 60))
+          done
+          exit 1
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
