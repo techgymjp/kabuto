@@ -32,10 +32,9 @@ const litter = () => canvasTex(512, 512, (g, w, h) => {
 });
 
 export class Stage {
-  constructor(canvas, lite) {
-    this.lite = lite;
-    this.dpr = Math.min(window.devicePixelRatio || 1, lite ? T.quality.mobileDpr : T.quality.desktopDpr);
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+  constructor(canvas, lite, level) {
+    this.lite = lite; this.level = level;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: level < T.quality.weak, powerPreference: 'high-performance', stencil: false });
     const s = this.scene = new THREE.Scene();
     s.background = new THREE.Color('#174a52'); s.fog = new THREE.Fog('#174a52', 9, 46);
     this.camera = new THREE.PerspectiveCamera(48, 1, 0.3, 90);
@@ -44,7 +43,7 @@ export class Stage {
     const moon = new THREE.DirectionalLight('#8fd6ff', 3.4); moon.position.set(-8, 6, -3); s.add(moon);
     this.buildTrunk(); this.buildForest(); this.buildParticles();
     this.camPos = V(0, 0, 0); this.camLook = V(0, 0, 0); this.shake = 0; this.roll = 0;
-    this.home(0, true); this.resize();
+    this.home(0, true); this.setQuality(level);
   }
   buildTrunk() {
     const tex = bark(); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(5, 6);
@@ -88,9 +87,9 @@ export class Stage {
       o.position.set(x + rnd(-r, r), y + rnd(-r, r) * 0.45, z + rnd(-r, r)); o.rotation.set(rnd(1, 2.4), rnd(-0.6, 0.6), rnd(0, 6.3)); o.scale.setScalar(rnd(0.5, 1.05)); o.updateMatrix();
       L.setMatrixAt(i, o.matrix); L.setColorAt(i, new THREE.Color(greens[i % 4]));
     }
-    s.add(L);
+    s.add(L); this.decor = L;
     const br = [[[-5.2, 4.6, 1.2], 4], [[-5.6, -6.6, 1.5], 4.4]].map(([p, len]) => ({ geo: new THREE.CylinderGeometry(0.05, 0.14, len, 5), color: '#4b3428', m: mat4([p[0] + len / 2 - 0.6, p[1] - 0.25, p[2] - 0.2], [1, 1, 1], [0, 0, Math.PI / 2 - 0.15]) }));
-    s.add(new THREE.Mesh(merge(br), new THREE.MeshLambertMaterial({ vertexColors: true })));
+    this.twigs = new THREE.Mesh(merge(br), new THREE.MeshLambertMaterial({ vertexColors: true })); s.add(this.twigs);
     // 落ちる途中で当たる枝。投げた瞬間に、軌道の上へ置く
     this.branches = [0, 1].map(() => {
       const list = [{ geo: new THREE.CylinderGeometry(0.05, 0.17, 8, 5), color: '#5a3d2c', m: mat4([3.2, -0.1, -1.2], [1, 1, 1], [0, 0.32, Math.PI / 2 - 0.1]) }];
@@ -125,7 +124,17 @@ export class Stage {
     this.camera.aspect = w / h; this.camera.fov = 2 * Math.atan(Math.tan(24 * Math.PI / 180) * Math.max(1, 0.6 * h / w)) * 180 / Math.PI; // 縦長の端末でも横に写る幅を保つ
     this.camera.updateProjectionMatrix();
   }
-  lowerQuality() { if (this.dpr > T.quality.minDpr) { this.dpr = Math.max(T.quality.minDpr, this.dpr - 0.25); this.resize(); return true; } return false; }
+  setQuality(level) {
+    const q = T.quality.steps[level]; this.level = level;
+    this.dpr = Math.min(window.devicePixelRatio || 1, q.dpr);
+    this.decor.visible = this.twigs.visible = this.flies.visible = !q.plain; this.resize();
+  }
+  // 見た目が実際に変わるところまで1段下げる。もう下げられなければ false
+  lowerQuality() {
+    const S = T.quality.steps, real = window.devicePixelRatio || 1;
+    for (let i = this.level + 1; i < S.length; i++) if (Math.min(real, S[i].dpr) < this.dpr || !!S[i].plain !== !!S[this.level].plain) { this.setQuality(i); return true; }
+    return false;
+  }
 
   home(y, snap) { // 勝負を見る位置
     this.view(y, 11.6, 0.75, 2.0); this.ease = 4;
@@ -148,9 +157,18 @@ export class Stage {
     this.shake *= Math.exp(-real * 7);
     this.camera.position.copy(this.camPos).add(V(Math.sin(time * 71) * this.shake, Math.cos(time * 83) * this.shake, 0));
     this.camera.lookAt(this.camLook); this.camera.rotateZ(this.roll);
+    if (this.flies.visible) this.moveFlies(time);
+    this.moveParts(dt);
+  }
+  moveFlies(time) {
     const F = this.flies.geometry.attributes.position;
     this.flyBase.forEach(([x, y, z, p], i) => F.setXYZ(i, x + Math.sin(time * 0.4 + p) * 1.2, y + Math.sin(time * 0.6 + p * 2) * 0.7, z + Math.cos(time * 0.3 + p)));
     F.needsUpdate = true;
+  }
+  moveParts(dt) {
+    const live = this.parts.some((p) => p.life > 0);
+    if (!live && this.still) return; // 何も飛んでいないあいだは計算しない
+    this.still = !live;
     const o = this.tmp;
     this.parts.forEach((p, i) => {
       if (p.life > 0) { p.life -= dt; p.v.y -= 5 * dt; p.v.multiplyScalar(1 - dt * 1.5); p.p.addScaledVector(p.v, dt); p.r += dt * 5; }

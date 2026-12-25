@@ -1,7 +1,7 @@
 // カブトムシ1匹。前が+Y、背中が+Z、幹の表面がz=0。
 import * as THREE from '../vendor/three.min.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const UP = V(0, 1, 0);
+const UP = V(0, 1, 0), Y = V(0, 0, 0), hip = V(0, 0, 0), foot = V(0, 0, 0), air = V(0, 0, 0), knee = V(0, 0, 0);
 
 // 色つきの部品を1つの形にまとめ、描画回数を減らす
 export function merge(parts) {
@@ -148,17 +148,19 @@ export class Beetle {
       const want = Math.max(l.up, this.flail);
       l.k += (want - l.k) * Math.min(1, dt * 16);
       const [hx, hy] = HIPS[l.row], [fx, fy] = FEET[l.row];
-      const hip = V(hx * l.side, hy, -0.12).applyMatrix4(body.matrix);
-      const gait = Math.sin(this.walk * 5 + ((l.row + (l.side > 0 ? 1 : 0)) % 2) * Math.PI);
-      const w = this.walkAmt || 0;
-      const px = fx * l.side, plant = V(px, fy + gait * 0.16 * w, 0.03 - px * px * 0.155 + Math.max(0, Math.cos(this.walk * 5 + ((l.row + (l.side > 0 ? 1 : 0)) % 2) * Math.PI)) * 0.14 * w);
-      const kick = Math.sin(time * 13 + l.ph), kick2 = Math.cos(time * 10 + l.ph * 2);
-      const air = V((fx + 0.12) * l.side, fy * 0.9 + kick * 0.2, 0.62 - this.belly * 1.35 + kick2 * 0.16).applyMatrix4(body.matrix);
-      const foot = plant.lerp(air, l.k);
+      // 毎フレーム通るので、使い回しの入れ物だけで計算する
+      hip.set(hx * l.side, hy, -0.12).applyMatrix4(body.matrix);
+      const step = this.walk * 5 + ((l.row + (l.side > 0 ? 1 : 0)) % 2) * Math.PI, w = this.walkAmt || 0, px = fx * l.side;
+      foot.set(px, fy + Math.sin(step) * 0.16 * w, 0.03 - px * px * 0.155 + Math.max(0, Math.cos(step)) * 0.14 * w);
+      if (l.k > 0.001) {
+        const kick = Math.sin(time * 13 + l.ph), kick2 = Math.cos(time * 10 + l.ph * 2);
+        air.set((fx + 0.12) * l.side, fy * 0.9 + kick * 0.2, 0.62 - this.belly * 1.35 + kick2 * 0.16).applyMatrix4(body.matrix);
+        foot.lerp(air, l.k);
+      }
       // ひざは外側・上へ張り出す
-      const mid = hip.clone().add(foot).multiplyScalar(0.5);
       const len = hip.distanceTo(foot), bend = Math.sqrt(Math.max(0.02, 0.72 * 0.72 - len * len / 4));
-      const knee = mid.add(V(l.side * 0.25, (l.row - 1) * -0.3, 1 - this.belly * 1.5).normalize().multiplyScalar(bend * 0.9));
+      knee.set(l.side * 0.25, (l.row - 1) * -0.3, 1 - this.belly * 1.5).normalize().multiplyScalar(bend * 0.9);
+      knee.x += (hip.x + foot.x) / 2; knee.y += (hip.y + foot.y) / 2; knee.z += (hip.z + foot.z) / 2;
       seg(l.f, hip, knee); seg(l.t, knee, foot);
     }
     const o = this.open;
@@ -166,7 +168,7 @@ export class Beetle {
     this.wings.forEach((m, i) => { const d = i ? 1 : -1; m.visible = o > 0.05; m.scale.setScalar(Math.max(0.01, o * 1.25)); m.rotation.set(0.15, d * Math.sin(time * 70) * 0.7 * o, d * o * 1.0); });
   }
 }
-const Y = V(0, 0, 0);
+
 function seg(m, a, b) {
   Y.subVectors(b, a); const len = Y.length();
   m.position.addVectors(a, b).multiplyScalar(0.5); m.scale.set(1, len, 1);

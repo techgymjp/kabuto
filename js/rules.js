@@ -2,9 +2,24 @@
 // 足の番号: 0前左 1前右 2中左 3中右 4後左 5後右
 import { TUNING as T } from './tuning.js';
 
+export function seeded(a) { // 同じ種からは、いつも同じ乱数の列
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+// その端末の日付
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dayNo = (key) => Math.round(Date.parse(`${key}T00:00:00Z`) / 864e5);
+export const isNextDay = (a, b) => dayNo(b) - dayNo(a) === 1;
+// 日付から、今日の相手と手ごわさを決める。3日で3種類がひと回りする
+export function dailyFoe(key) {
+  const n = dayNo(key), kinds = Object.keys(T.foes), r = seeded(Math.floor(n / kinds.length));
+  for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+  const L = T.daily.levels;
+  return { kind: kinds[n % kinds.length], seed: n * 104729, level: L[Math.floor(seeded(n)() * L.length)] };
+}
+
 export class Bout {
-  constructor(foe, wins = 0, rnd = Math.random) {
-    this.rnd = rnd;
+  constructor(foe, wins = 0, rnd = Math.random, seed = null) {
+    this.rnd = rnd; this.seed = seed; this.grapples = 0;
     this.foe = foe;
     const L = T.level, lv = Math.floor(wins / 3);
     this.kWindow = Math.max(L.minWindow, 1 - L.window * lv);
@@ -70,6 +85,8 @@ export class Bout {
   }
 
   startGrapple() {
+    // 今日の一番では、何度目に組んだかだけで足の浮き方が決まる（全員同じ）
+    if (this.seed !== null) this.rnd = seeded(this.seed + ++this.grapples * 7919);
     const L = T.lift, side = this.rnd() < 0.5 ? 0 : 1;
     const order = this.foe.order === 'side'
       ? [side, 2 + side, 4 + side, 1 - side, 3 - side, 5 - side]  // 片側から順に

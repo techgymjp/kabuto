@@ -57,5 +57,11 @@ export const TUNING = {
     fast: 3,                       // 落下中に触れると、この倍率で早送り
     shots: { toss: 0.1, spin: 0.62, branch: 0.1, land: 0.4 }, // 連続写真を撮る時刻（投げてから2つ、当たってから、着地してから）
   },
-  quality: { mobileDpr: 1.5, desktopDpr: 2, minDpr: 1, slowFrameMs: 21 },
+  daily: { levels: [0, 3, 6, 9] }, // 今日の一番の手ごわさ（何匹抜いたあとに相当するか）。日付で選ぶ
+  // 画質の段階。重いと感じたら1つずつ下げる。plain は飾りの葉とほたるを消す
+  quality: {
+    steps: [{ dpr: 2 }, { dpr: 1.5 }, { dpr: 1.25 }, { dpr: 1 }, { dpr: 1, plain: true }, { dpr: 0.8, plain: true }],
+    desktop: 0, mobile: 1, weak: 3, // 最初の段階
+    slowFrameMs: 21,                // 1コマがこれより長いと下げる
+  },
 };

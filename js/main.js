@@ -1,16 +1,22 @@
 import * as THREE from '../vendor/three.min.js';
 import { TUNING as T } from './tuning.js';
-import { Bout, FlickDetector, FoeQueue } from './rules.js';
+import { Bout, FlickDetector, FoeQueue, dayKey, dailyFoe, isNextDay, seeded } from './rules.js';
 import { Beetle } from './beetle.js';
 import { Stage, R, GROUND } from './scene.js';
 import { audio } from './audio.js';
 import { makeCard } from './card.js';
-import { LANGS, detect, apply, t, meters, lang, plainTitle } from './i18n.js';
+import { LANGS, detect, apply, t, meters, lang, plainTitle, shortDate } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const touchOnly = !matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
 const lite = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4;
+const query = new URLSearchParams(location.search);
+// 弱そうな端末は、最初から軽い画質で始める。前に下げた端末は、その1段上から試す
+const Q = T.quality;
+let level = lite ? ((navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4 ? Q.weak : Q.mobile) : Q.desktop;
+try { level = Math.max(level, Math.min(Q.steps.length - 1, (parseInt(localStorage.getItem('kabuto.quality'), 10) || 0) - 1)); } catch {}
+if (query.has('quality')) level = Math.max(0, Math.min(Q.steps.length - 1, +query.get('quality') || 0));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.documentElement.classList.toggle('touch', touchOnly);
 apply(detect());
@@ -22,6 +28,17 @@ let bestFar = 0;     // これまでの最長(m)
 let card = null;     // シェア用の画像
 let leaving = [];    // 起き上がって帰っていく、投げられた相手
 try { best = parseInt(localStorage.getItem('kabuto.streak'), 10) || 0; bestFar = parseFloat(localStorage.getItem('kabuto.best')) || 0; } catch {}
+// ---- 今日の一番：1日1回。{ d: 日付, m: 飛距離(負けは0), done: 決着したか, days: 連続日数 } ----
+let daily = null;
+try { daily = JSON.parse(localStorage.getItem('kabuto.daily')); } catch {}
+const saveDaily = () => { try { localStorage.setItem('kabuto.daily', JSON.stringify(daily)); } catch {} };
+const playedToday = () => daily?.d === dayKey();
+function useDaily() { // 組んだ瞬間に、その日の1回を使ったことにする（読み込み直してのやり直しを防ぐ）
+  const d = run.daily.key; if (daily?.d === d) return;
+  daily = { d, m: 0, done: false, days: daily && isNextDay(daily.d, d) ? daily.days + 1 : 1 }; saveDaily();
+}
+const score = () => (!daily.done ? '–' : daily.m ? meters(daily.m) : t('lose'));
+function showDaily() { $('daily').textContent = playedToday() ? `${t('daily')}  ${score()}` : t('daily'); }
 const YM = -1.55; // 自分の位置。相手はここから間合いのぶん上
 
 // ---- 画面 ----
@@ -33,7 +50,7 @@ function show(name) {
   screen = name;
   for (const id of ['load', 'title', 'how', 'result']) $(id).hidden = id !== name;
   $('hud').hidden = name !== 'play';
-  if (name === 'title') fitTitle();
+  if (name === 'title') { fitTitle(); showDaily(); }
 }
 let wordTimer;
 function word(key, cls = '') {
@@ -83,7 +100,7 @@ function readInput(dt) {
   input.carry = input.touching ? Math.max(-1, Math.min(2.6, advance - Math.max(-cap, Math.min(cap, advance)))) : 0;
   if (input.key) advance += T.approach.keySpeed * dt;
   let f = input.keyFlick; input.keyFlick = 0;
-  if (!f && input.touching && bout.state === 'grapple') { if (now() - (flick.s.at(-1)?.[1] ?? 0) > 0.1) flick.s = []; f = flick.check(); }
+  if (!f && input.touching && bout.state === 'grapple') { if (now() - (flick.s[flick.s.length - 1]?.[1] ?? 0) > 0.1) flick.s = []; f = flick.check(); }
   return { touching: input.touching || input.key || f > 0, advance, flick: f };
 }
 
@@ -95,16 +112,17 @@ function placeAll(y0 = YM) {
 function setFoe(kind) {
   foe = foes[kind]; leaving = leaving.filter((f) => f.b !== foe);
   foe.clean(); foe.root.visible = true;
-  bout = new Bout(T.foes[kind], run.wins);
+  const D = run.daily;
+  bout = D ? new Bout(T.foes[kind], D.level, seeded(D.seed), D.seed) : new Bout(T.foes[kind], run.wins);
 }
 function clearInput() { input.carry = 0; input.keyFlick = 0; input.idle = 0; input.last = input.y; flick.reset(); }
-function count() { $('count').textContent = run.wins ? t('streak').replace('{n}', run.wins) : ''; }
-function reset(kind) {
-  run = { wins: 0, far: 0, photos: [], queue: new FoeQueue() };
+function count() { $('count').textContent = run.daily ? t('daily') : run.wins ? t('streak').replace('{n}', run.wins) : ''; }
+function reset(kind, today = null) {
+  run = { daily: today, wins: 0, far: 0, photos: [], queue: new FoeQueue() };
   flight = between = null; leaving = []; input.touching = false; clearInput();
   for (const b of Object.values(foes)) b.root.visible = false;
   me.clean(); me.root.visible = true; me.shownD = T.approach.start;
-  setFoe(kind || run.queue.next()); placeAll(); count();
+  setFoe(today?.kind || kind || run.queue.next()); placeAll(); count();
   stage.roll = 0; stage.home(0); $('meter').hidden = true; $('word').className = '';
   for (const b of stage.branches) b.visible = false;
 }
@@ -131,16 +149,22 @@ function updateBetween(dt) {
   input.last = input.y; input.carry = 0; input.keyFlick = 0; flick.reset();
   if (u >= B.arrive) { between = null; me.shownD = bout.d; me.root.rotation.z = 0; me.root.position.x = 0; }
 }
-async function start() {
+async function start(today) {
   if (start.busy) return; start.busy = true;
   await audio.unlock(); // 音が鳴る状態になってから始める
-  audio.play('tap'); reset(); show('play'); word(foe.kind); start.busy = false;
+  audio.play('tap'); reset(null, today); show('play'); word(foe.kind); start.busy = false;
 }
 function toTitle() { reset('big'); show('title'); }
 
+function startDaily() {
+  const key = dayKey();
+  if (playedToday()) { run = { daily: { key, ...dailyFoe(key) }, wins: 0, far: daily.m, photos: run.daily?.key === key ? run.photos : [] }; audio.unlock(); result(); }
+  else start({ key, ...dailyFoe(key) });
+}
 const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
 const footOf = (b, i) => b.legs[i].t.getWorldPosition(V(0, 0, 0));
 function handle(e) {
+  if (run.daily && ['insert', 'oppInsert'].includes(e.type)) useDaily();
   switch (e.type) {
     case 'insert': audio.play('clack', 0.9); buzz(12); stage.shake = 0.06; flick.reset(); input.carry = 0; break;
     case 'legUp': case 'legDown': {
@@ -173,10 +197,11 @@ function placeBranches(p0, v0) { // 同じ計算を先に回し、当たる場�
 // 連続写真を1枚たのむ。次に描いた直後に写る
 function shoot(f, name) { if (f.keep && !f.due.includes(name)) { f.due.push(name); f.want = true; } }
 function launch(b, other, win) {
+  if (run.daily) { daily.done = true; daily.m = win ? bout.result.distance : 0; saveDaily(); }
   const F = T.flight, m = win ? bout.result.distance : 3;
   const k = F.reach[0] + m * F.reach[1], q = b.root;
   flight = { b, win, t: 0, real: 0, v: V(-0.93, 0, 0.36).multiplyScalar(F.speedOut * k).setY(F.speedUp * (0.75 + k * 0.25)), phase: 'air', rot: 0, hits: 0, m, photos: [], due: [],
-    keep: win ? bout.result.distance > run.far : !run.wins };
+    keep: run.daily ? true : win ? bout.result.distance > run.far : !run.wins };
   if (flight.keep) run.photos = flight.photos;
   placeBranches(q.position, flight.v);
   b.flail = 1; b.resetLegs(); other.resetLegs();
@@ -228,7 +253,7 @@ function updateFlight(f, dt, real, watch) {
       const r = s(0.95, 1.4);
       q.quaternion.slerpQuaternions(f.qLand, f.qBack, s(0, 0.18)).slerp(f.qUp, r);
       q.rotateY(Math.sin(f.t * 16) * 0.12 * (1 - r)); q.position.y = GROUND + 0.62 + s(0, 0.2) * (1 - r) * 0.42 + Math.sin(r * Math.PI) * 0.7;
-      f.b.flail = 1 - r; f.b.belly = s(0, 0.2) * (1 - r); cam(q.position, 8, 3.2, 4); if (watch) stage.goalLook.y -= f.win ? 0 : 1.5; // 結果の枠の上に虫が見える
+      f.b.flail = 1 - r; f.b.belly = s(0, 0.2) * (1 - r); cam(q.position, 8, 3.2, 4); if (watch) stage.goalLook.y -= f.win && !run.daily ? 0 : 1.5; // 結果の枠の上に虫が見える
       f.b.open = s(1.45, 1.7);
     } else { // 羽を開いて森へ帰る
       if (!f.fly) { f.fly = true; audio.play('wings', 0.8); }
@@ -240,11 +265,42 @@ function updateFlight(f, dt, real, watch) {
     }
   }
   if (!watch || screen !== 'play') return;
-  if (f.win) { if (f.phase === 'down' && f.t > T.between.flyShown) nextFoe(); }
+  if (f.win && !run.daily) { if (f.phase === 'down' && f.t > T.between.flyShown) nextFoe(); }
   else if (f.phase === 'down' && f.t > 1.7) result();
 }
 
+// 今日の一番の結果
+function dailyResult() {
+  const D = run.daily, m = daily.m, head = `${t('daily')} ${shortDate(D.key)}`;
+  $('res').textContent = head;
+  $('total').textContent = score();
+  $('far').textContent = t(D.kind); $('far').hidden = false;
+  $('bestline').textContent = t('days').replace('{n}', daily.days); $('bestline').className = 'rec'; $('bestline').hidden = daily.days < 2;
+  shareText = `${head} / ${t(D.kind)} / ${score()}`;
+  return { big: m ? meters(m) : t('lose'), small: `${t('daily')} ${shortDate(D.key)}` };
+}
+let tick;
+function countdown() { // 次の相手（端末の日付が変わるとき）まで
+  clearInterval(tick); $('next').hidden = !run.daily; if (!run.daily) return;
+  const draw = () => {
+    if (screen !== 'result') return clearInterval(tick);
+    const n = new Date(), s = Math.max(0, Math.floor((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 1000)), p = (x) => String(x).padStart(2, '0');
+    $('nexttime').textContent = `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+  };
+  draw(); tick = setInterval(draw, 1000);
+}
 function result() {
+  const D = run.daily, words = D ? dailyResult() : runResult();
+  const strip = $('photos'); strip.replaceChildren(...run.photos); strip.hidden = !run.photos.length;
+  strip.setAttribute('aria-label', $('total').textContent);
+  card = null; const mine = run;
+  makeCard(run.photos, { title: plainTitle(), ...words, family: getComputedStyle($('total')).fontFamily, titleFamily: getComputedStyle(document.querySelector('h1')).fontFamily })
+    .then((f) => { if (run === mine) card = f; }).catch((e) => console.warn(e));
+  $('panel').classList.toggle('daily', !!D); $('again').hidden = !!D;
+  resultAt = now(); show('result'); countdown();
+  $(D ? 'share' : 'again').focus({ preventScroll: true });
+}
+function runResult() {
   const n = run.wins, rec = n > best;
   if (rec) { best = n; try { localStorage.setItem('kabuto.streak', String(best)); } catch {} }
   const streak = t('streak').replace('{n}', n), far = `${t('far')} ${meters(run.far)}`;
@@ -254,13 +310,7 @@ function result() {
   $('bestline').textContent = rec ? t('newbest') : `${t('best')}: ${t('streak').replace('{n}', best)}`;
   $('bestline').className = rec ? 'rec' : ''; $('bestline').hidden = !best;
   shareText = n ? `${streak} / ${far}` : t('shareLose');
-  const strip = $('photos'); strip.replaceChildren(...run.photos); strip.hidden = !run.photos.length;
-  strip.setAttribute('aria-label', n ? far : t('lose'));
-  card = null; const mine = run;
-  makeCard(run.photos, { title: plainTitle(), big: n ? streak : t('lose'), small: n ? far : '', family: getComputedStyle($('total')).fontFamily, titleFamily: getComputedStyle(document.querySelector('h1')).fontFamily })
-    .then((f) => { if (run === mine) card = f; }).catch((e) => console.warn(e));
-  resultAt = now(); show('result');
-  $('again').focus({ preventScroll: true });
+  return { big: n ? streak : t('lose'), small: n ? far : '' };
 }
 
 async function share() {
@@ -323,7 +373,19 @@ function updateBout(dt) {
 }
 
 // ---- 毎フレーム ----
-let last = 0, slowAvg = 14, frames = 0;
+let last = 0, slowAvg = 14, frames = 0, probe = null, settled = false;
+// 重ければ画質を1段ずつ下げる。いちばん下でも速くならないなら（省電力で30コマ固定など）元に戻す
+function watchSpeed(gap) {
+  if (settled) return;
+  slowAvg += (gap - slowAvg) * 0.04;
+  if (++frames < 70) return;
+  frames = 0;
+  if (slowAvg > Q.slowFrameMs) {
+    probe ??= { ms: slowAvg, level: stage.level };
+    if (!stage.lowerQuality()) { settled = true; if (slowAvg > probe.ms * 0.88) stage.setQuality(probe.level); else keepQuality(); }
+  } else if (probe) { settled = true; keepQuality(); }
+}
+const keepQuality = () => { try { localStorage.setItem('kabuto.quality', stage.level); } catch {} };
 function frame(ms) {
   requestAnimationFrame(frame);
   const gap = ms - last;
@@ -333,8 +395,7 @@ function frame(ms) {
   const real = Math.min(0.05, gap / 1000); time += real;
   if (screen === 'how' && lite) return;
   if (screen === 'play' && gap < 200) {
-    slowAvg += (gap - slowAvg) * 0.03;
-    if (++frames > 60 && slowAvg > T.quality.slowFrameMs) { stage.lowerQuality(); frames = 0; slowAvg = 14; }
+    watchSpeed(gap);
   }
   let dt = real; const shotOf = flight; // この回の終わりに写真を撮る相手
   if (bout.state === 'over' && flight) {
@@ -352,7 +413,7 @@ function frame(ms) {
   if (shotOf?.want) {
     shotOf.want = false;
     const at = shotOf.b.root.position.clone(); if (shotOf.photos.length === 0) at.y -= 0.8; // 1枚目は二匹とも入れる
-    shotOf.photos.push(stage.snap(at, 512));
+    shotOf.photos.push(stage.snap(at, stage.level >= Q.weak ? 360 : 512));
   }
 }
 
@@ -360,14 +421,14 @@ function frame(ms) {
 function buildLang() {
   const s = $('lang');
   for (const [k, v] of Object.entries(LANGS)) { const o = document.createElement('option'); o.value = k; o.textContent = v.name; o.lang = k; s.append(o); }
-  s.value = lang(); s.onchange = () => { apply(s.value, true); fitTitle(); };
+  s.value = lang(); s.onchange = () => { apply(s.value, true); fitTitle(); showDaily(); };
 }
 const showMute = () => { for (const b of document.querySelectorAll('.mute')) { b.classList.toggle('off', audio.muted); b.setAttribute('aria-pressed', String(!audio.muted)); } };
 async function boot() {
   buildLang(); showMute(); show('load');
   const bar = (v) => { $('bar').style.transform = `scaleX(${v})`; };
   const wait = () => new Promise((r) => setTimeout(r));
-  stage = new Stage(cv, lite); bar(0.2); await wait();
+  stage = new Stage(cv, lite, level); bar(0.2); await wait();
   me = new Beetle({ kind: 'me', lite }); foes = {};
   for (const [k, v] of Object.entries(T.foes)) { foes[k] = new Beetle({ kind: k, scale: v.scale, lite }); stage.scene.add(foes[k].root); }
   stage.scene.add(me.root); reset('big');
@@ -378,13 +439,13 @@ async function boot() {
   await audio.load((p) => bar(0.4 + p * 0.6));
   await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]);
   addEventListener('resize', () => { stage.resize(); fitTitle(); });
-  $('play').onclick = start; $('again').onclick = () => { if (now() - resultAt > 0.35) start(); };
+  $('play').onclick = () => start(); $('daily').onclick = startDaily; $('again').onclick = () => { if (now() - resultAt > 0.35) start(); };
   $('howbtn').onclick = () => { audio.unlock(); show('how'); $('how').scrollTop = 0; };
   $('back').onclick = () => show('title');
   $('home').onclick = toTitle; $('exit').onclick = toTitle; $('share').onclick = share;
   for (const b of document.querySelectorAll('.mute')) b.onclick = () => { audio.unlock(); audio.toggle(); showMute(); };
-  document.addEventListener('visibilitychange', () => { audio.pause(document.hidden); input.touching = false; input.key = false; });
-  if (new URLSearchParams(location.search).has('debug')) window.kabuto = { get bout() { return bout; }, get flight() { return flight; }, get between() { return between; }, get run() { return run; }, get foe() { return foe; }, setFoe(k) { for (const b of Object.values(foes)) b.root.visible = false; setFoe(k); placeAll(); }, get screen() { return screen; }, stage, me, input, start, reset, T };
+  document.addEventListener('visibilitychange', () => { audio.pause(document.hidden); input.touching = false; input.key = false; if (!document.hidden && screen === 'title') showDaily(); });
+  if (query.has('debug')) window.kabuto = { get bout() { return bout; }, get flight() { return flight; }, get between() { return between; }, get run() { return run; }, get foe() { return foe; }, get daily() { return daily; }, setFoe(k) { for (const b of Object.values(foes)) b.root.visible = false; setFoe(k); placeAll(); }, get screen() { return screen; }, stage, me, input, start, reset, T };
   show('title'); requestAnimationFrame(frame);
 }
-boot().catch((e) => { console.error(e); $('loadtext').textContent = 'WebGL error'; });
+boot().catch((e) => { console.error(e); $('loadtext').textContent = t('nogl'); document.querySelector('.track').hidden = true; });

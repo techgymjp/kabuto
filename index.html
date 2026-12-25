@@ -35,6 +35,7 @@
   <h1 data-t="title">カブトムシ投げ</h1>
   <div class="actions">
     <button id="play" class="main" data-t="play">はじめる</button>
+    <button id="daily" class="sub today" data-t="daily">今日の一番</button>
     <button id="howbtn" class="sub" data-t="how">遊び方</button>
   </div>
 </main>
@@ -42,7 +43,7 @@
 <section id="how" class="screen" hidden>
   <div class="sheet">
     <h2 data-t="how">遊び方</h2>
-    <ol><li data-t="s1"></li><li data-t="s2"></li><li data-t="s3"></li><li data-t="s4"></li><li data-t="s5"></li><li data-t="s6"></li><li data-t="s7"></li></ol>
+    <ol><li data-t="s1"></li><li data-t="s2"></li><li data-t="s3"></li><li data-t="s4"></li><li data-t="s5"></li><li data-t="s6"></li><li data-t="s7"></li><li data-t="s8"></li></ol>
     <div class="pc"><h3 data-t="pc"></h3><p data-t="pc1"></p><p data-t="pc2"></p></div>
     <button id="back" class="main" data-t="back">もどる</button>
   </div>
@@ -60,12 +61,13 @@
 </div>
 
 <section id="result" class="screen" hidden>
-  <div class="panel">
+  <div class="panel" id="panel">
     <h2 id="res"></h2>
     <div id="photos" role="img"></div>
     <p id="total"></p>
     <p id="far"></p>
     <p id="bestline"></p>
+    <p id="next" hidden><span data-t="next"></span> <b id="nexttime" dir="ltr"></b></p>
     <button id="again" class="main" data-t="again">もう一番</button>
     <div class="row"><button id="share" class="sub" data-t="share">シェア</button><button id="home" class="sub" data-t="home">タイトルへ</button></div>
   </div>
