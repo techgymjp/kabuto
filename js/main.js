@@ -64,6 +64,7 @@ function word(key, cls = '', sub = '') {
   const w = $('word'); w.textContent = t(key);
   if (sub) { const s = document.createElement('small'); s.dir = 'ltr'; s.textContent = sub; w.append(s); }
   w.className = ''; void w.offsetWidth; w.className = 'on ' + cls;
+  w.style.fontSize = ''; if (w.scrollWidth > w.clientWidth) w.style.fontSize = Math.floor(parseFloat(getComputedStyle(w).fontSize) * w.clientWidth / w.scrollWidth) + 'px'; // 端末の書体で幅が変わるので、はみ出す分だけ縮める
   clearTimeout(wordTimer); wordTimer = setTimeout(() => { w.className = ''; }, cls === 'close' ? T.close.shown : 950);
 }
 
@@ -513,7 +514,7 @@ async function boot() {
     else if (screen === 'offer') $('giveup').click();
     else plugin('App').exitApp();
   });
-  if (query.has('debug')) window.kabuto = { get bout() { return bout; }, get flight() { return flight; }, get between() { return between; }, get run() { return run; }, get foe() { return foe; }, get daily() { return daily; }, setFoe(k) { for (const b of Object.values(foes)) b.root.visible = false; setFoe(k); placeAll(); }, get screen() { return screen; }, stage, me, input, start, reset, T }; // @web-only 動作確認用。アプリのビルドでは取り除く
+  if (query.has('debug')) window.kabuto = { word, get bout() { return bout; }, get flight() { return flight; }, get between() { return between; }, get run() { return run; }, get foe() { return foe; }, get daily() { return daily; }, setFoe(k) { for (const b of Object.values(foes)) b.root.visible = false; setFoe(k); placeAll(); }, get screen() { return screen; }, stage, me, input, start, reset, T }; // @web-only 動作確認用。アプリのビルドでは取り除く
   show('title'); requestAnimationFrame(frame);
 }
 boot().catch((e) => { console.error(e); $('loadtext').textContent = t('nogl'); document.querySelector('.track').hidden = true; });
