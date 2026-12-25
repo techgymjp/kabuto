@@ -9,8 +9,12 @@ export const Ads = (() => {
       rewarded: 'ca-app-pub-3940256099942544/5224354917',
       banner: 'ca-app-pub-3940256099942544/9214589741',
     },
-    // 本番。AdMob で作ったら入れる。空の種類は、本番ビルドでは出さない
-    production: { interstitial: '', rewarded: '', banner: '' },
+    // 本番。空の種類は、本番ビルドでは出さない
+    production: {
+      interstitial: 'ca-app-pub-6411535997477460/7733305614',
+      rewarded: 'ca-app-pub-6411535997477460/2902962404',
+      banner: 'ca-app-pub-6411535997477460/2859418738',
+    },
   };
   const RETRY_MS = 20000;      // 読み込みに失敗したら少し待って再挑戦する
   const cap = window.Capacitor;
