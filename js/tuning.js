@@ -48,6 +48,8 @@ export const TUNING = {
     settleSpeed: 0.35,   // 差し込んだあと、一度この速さまで落ち着くとはじける
   },
   distance: { base: 2.4, perLeg: 0.7, power: 1.2, wait: 2.2 }, // 飛距離(m)
+  // 紙一重。4本目が浮いてから投げ返されるまでの、この割合を過ぎて投げたとき（自分の足は必ず2本浮いている）
+  close: { from: 0.65, slowmo: 0.14, slowmoTime: 1.15, shown: 1600 },
   flight: {
     slowmo: 0.2, slowmoTime: 0.75, // 投げた瞬間のスロー（実時間）
     speedOut: 3.0, speedUp: 7.0, gravity: 16, spin: 8.5,

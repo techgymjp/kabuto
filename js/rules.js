@@ -140,8 +140,9 @@ export class Bout {
     const n = this.oppUp, D = T.distance;
     if (n >= T.judge.ippon) {
       const wait = Math.max(0, Math.min(1, (this.t - this.t4) / (this.tLose - this.t4)));
+      const bonus = wait * D.wait * this.foe.far; // 粘ったぶんの伸び
       const m = (D.base + (n - 4) * D.perLeg + power * D.power + wait * D.wait) * this.foe.far;
-      this.result = { win: true, distance: Math.round(m * 10) / 10, power };
+      this.result = { win: true, distance: Math.round(m * 10) / 10, power, bonus: Math.round(bonus * 10) / 10, close: wait >= T.close.from };
       this.go('over'); this.emit('win');
     } else if (n >= T.judge.slip) {
       this.d = this.foe.insertAt + 1.1; this.toApproach(); this.stun = 0.9; this.emit('slip');

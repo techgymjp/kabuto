@@ -60,9 +60,11 @@ function show(name) {
   if (name === 'title') { fitTitle(); showDaily(); showPolicy(); }
 }
 let wordTimer;
-function word(key, cls = '') {
-  const w = $('word'); w.textContent = t(key); w.className = ''; void w.offsetWidth; w.className = 'on ' + cls;
-  clearTimeout(wordTimer); wordTimer = setTimeout(() => { w.className = ''; }, 950);
+function word(key, cls = '', sub = '') {
+  const w = $('word'); w.textContent = t(key);
+  if (sub) { const s = document.createElement('small'); s.dir = 'ltr'; s.textContent = sub; w.append(s); }
+  w.className = ''; void w.offsetWidth; w.className = 'on ' + cls;
+  clearTimeout(wordTimer); wordTimer = setTimeout(() => { w.className = ''; }, cls === 'close' ? T.close.shown : 950);
 }
 
 // ---- 入力 ----
@@ -234,7 +236,7 @@ function launch(b, other, win) {
   if (run.daily) { daily.done = true; daily.m = win ? bout.result.distance : 0; saveDaily(); }
   const F = T.flight, m = win ? bout.result.distance : 3;
   const k = F.reach[0] + m * F.reach[1], q = b.root;
-  flight = { b, win, t: 0, real: 0, v: V(-0.93, 0, 0.36).multiplyScalar(F.speedOut * k).setY(F.speedUp * (0.75 + k * 0.25)), phase: 'air', rot: 0, hits: 0, m, photos: [], due: [],
+  flight = { b, win, close: win && bout.result.close, t: 0, real: 0, v: V(-0.93, 0, 0.36).multiplyScalar(F.speedOut * k).setY(F.speedUp * (0.75 + k * 0.25)), phase: 'air', rot: 0, hits: 0, m, photos: [], due: [],
     keep: run.daily ? true : win ? bout.result.distance > run.far : !run.wins };
   if (flight.keep) run.photos = flight.photos;
   placeBranches(q.position, flight.v);
@@ -242,7 +244,12 @@ function launch(b, other, win) {
   flight.q0 = q.quaternion.clone(); flight.axis = V(1, 0.25, 0.1).normalize();
   audio.play('toss'); stage.shake = 0.22; buzz(win ? [30, 40, 60] : 80);
   stage.burst(q.position.clone().add(V(-0.3, 0, 0.6)), 10, { color: ['#8a6242', '#6d4a32'], size: 0.16, speed: 3.2 });
-  if (win) { run.wins++; run.far = Math.max(run.far, bout.result.distance); count(); audio.play('ippon', 0.9); word('win', 'big'); const M = $('meter'); M.hidden = false; M.textContent = meters(0); }
+  if (win) { run.wins++; run.far = Math.max(run.far, bout.result.distance); count(); audio.play('ippon', 0.9);
+    if (flight.close) { // 粘って投げた。長いスローと、伸びた距離を見せる
+      word('close', 'close', `+${meters(bout.result.bonus)}`); audio.play('ippon', 0.5, 1.5); stage.shake = 0.32; buzz([20, 30, 20, 30, 120]);
+      const e = $('edge'); e.className = ''; void e.offsetWidth; e.className = 'on';
+    } else word('win', 'big');
+    const M = $('meter'); M.hidden = false; M.textContent = meters(0); }
   else { audio.play('lose'); }
 }
 
@@ -256,7 +263,7 @@ function updateFlight(f, dt, real, watch) {
     f.rot += F.spin * dt;
     q.quaternion.setFromAxisAngle(f.axis, f.win ? -f.rot : f.rot).multiply(f.q0);
     f.b.pitch *= 1 - Math.min(1, dt * 6); f.b.headPitch *= 1 - Math.min(1, dt * 6);
-    if (f.real < F.slowmoTime) cam(q.position, 8.2, 0.9, 3);
+    if (f.real < (f.close ? T.close : F).slowmoTime) cam(q.position, f.close ? 6.6 : 8.2, 0.9, 3);
     else cam(q.position, f.win ? 7.5 : 6.4, 2.2, 5);
     if (!f.win && !calm) stage.roll = Math.sin(Math.min(1, f.real / 2) * Math.PI) * 0.9;
     if (f.real > F.shots.toss) shoot(f, 'toss');
@@ -446,7 +453,8 @@ function frame(ms) {
   }
   let dt = real; const shotOf = flight; // この回の終わりに写真を撮る相手
   if (bout.state === 'over' && flight) {
-    if (flight.real < T.flight.slowmoTime) dt *= T.flight.slowmo;
+    const slow = flight.close ? T.close : T.flight;
+    if (flight.real < slow.slowmoTime) dt *= slow.slowmo;
     const x = flight.fast ? T.flight.fast : 1; dt *= x;
     updateFlight(flight, dt, real * x, true);
   } else if (between && screen === 'play') updateBetween(dt);
