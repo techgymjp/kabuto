@@ -1,0 +1,156 @@
+// 20言語の文言。{d} には飛距離が入る。
+export const LANGS = {
+ja: { name: '日本語', title: 'カブトムシ\u200b投げ', desc: '角を相手の下へ差し込み、足が浮いた瞬間にはね上げろ！木の幹で戦う、指1本の3Dカブトムシ相撲。',
+  loading: '準備中', play: 'はじめる', how: '遊び方', back: 'もどる', again: 'もう一番', home: 'タイトルへ', share: 'シェア', copied: 'コピーしました', sound: '音', lang: '言語',
+  win: '一本！', lose: '投げ返された', early: '早い！', slip: 'あと1本！', letgo: '指を離して！', best: '最長', newbest: '自己最長！',
+  s1: '上へなぞって近づき、角を相手の下へ差し込む。', s2: '指を離さず待つ。相手の足が1本ずつ浮いて、光る。', s3: '4本以上浮いたら、上へすばやくはじいて投げる。', s4: '早すぎると角が外れる。待ちすぎると自分の足が浮き、3本で投げ返される。', s5: '先に差し込まれたら、指を離す。幹にしがみついて耐えれば、相手にすきができる。',
+  pc: 'パソコンでの操作', pc1: 'マウスは、ボタンを押したまま指と同じように動かす。', pc2: 'キーボードは、↑を押し続けて前進と持ち上げ、スペースではね上げ、↑を離すとしがみつく。',
+  shareWin: '相手を {d} 投げ飛ばした！', shareLose: '投げ返された！ 次は勝つ。' },
+en: { name: 'English', title: 'Beetle Toss', desc: 'Slip your horn under, wait for the lift, and toss your rival off the tree! One-finger 3D rhino beetle sumo.',
+  loading: 'Loading', play: 'Play', how: 'How to play', back: 'Back', again: 'Again', home: 'Title', share: 'Share', copied: 'Copied', sound: 'Sound', lang: 'Language',
+  win: 'Tossed!', lose: 'You got tossed', early: 'Too early!', slip: 'One more leg!', letgo: 'Let go!', best: 'Best', newbest: 'New best!',
+  s1: 'Swipe up to close in and slip your horn under your rival.', s2: 'Keep holding and wait. Its legs lift off one by one and glow.', s3: 'When 4 or more legs are up, flick up fast to toss it.', s4: 'Too early and your horn slips out. Too late and your own legs lift: at 3, you get tossed.', s5: 'If your rival gets under you first, let go. Cling to the bark and it will leave an opening.',
+  pc: 'On a computer', pc1: 'Mouse: hold the button and move just like a finger.', pc2: 'Keyboard: hold ↑ to advance and lift, press Space to toss, release ↑ to cling.',
+  shareWin: 'I tossed my rival {d}!', shareLose: 'I got tossed off the tree! Next time I win.' },
+es: { name: 'Español', title: 'Lanza Escarabajos', desc: '¡Mete el cuerno por debajo, espera a que se levante y lanza al rival del árbol! Sumo de escarabajos en 3D con un dedo.',
+  loading: 'Cargando', play: 'Jugar', how: 'Cómo jugar', back: 'Volver', again: 'Otra vez', home: 'Inicio', share: 'Compartir', copied: 'Copiado', sound: 'Sonido', lang: 'Idioma',
+  win: '¡Lanzado!', lose: 'Te han lanzado', early: '¡Muy pronto!', slip: '¡Una pata más!', letgo: '¡Suelta!', best: 'Récord', newbest: '¡Nuevo récord!',
+  s1: 'Desliza hacia arriba para acercarte y meter el cuerno bajo el rival.', s2: 'Mantén el dedo y espera. Sus patas se despegan una a una y brillan.', s3: 'Con 4 patas o más en el aire, da un toque rápido hacia arriba para lanzarlo.', s4: 'Si te adelantas, el cuerno se suelta. Si tardas, se despegan tus patas: con 3, te lanza él.', s5: 'Si el rival se mete primero debajo de ti, suelta el dedo. Aguanta agarrado al tronco y quedará desprotegido.',
+  pc: 'En el ordenador', pc1: 'Ratón: mantén pulsado el botón y muévelo como un dedo.', pc2: 'Teclado: mantén ↑ para avanzar y levantar, pulsa Espacio para lanzar y suelta ↑ para agarrarte.',
+  shareWin: '¡He lanzado a mi rival a {d}!', shareLose: '¡Me han lanzado del árbol! La próxima gano yo.' },
+pt: { name: 'Português', title: 'Arremesso de Besouros', desc: 'Encaixe o chifre por baixo, espere levantar e arremesse o rival da árvore! Sumô de besouros em 3D com um dedo.',
+  loading: 'Carregando', play: 'Jogar', how: 'Como jogar', back: 'Voltar', again: 'De novo', home: 'Início', share: 'Compartilhar', copied: 'Copiado', sound: 'Som', lang: 'Idioma',
+  win: 'Arremessou!', lose: 'Você foi arremessado', early: 'Cedo demais!', slip: 'Só mais uma pata!', letgo: 'Solte!', best: 'Recorde', newbest: 'Novo recorde!',
+  s1: 'Deslize para cima para se aproximar e encaixar o chifre sob o rival.', s2: 'Continue segurando e espere. As patas dele se soltam uma a uma e brilham.', s3: 'Com 4 patas ou mais no ar, deslize rápido para cima para arremessar.', s4: 'Cedo demais, o chifre escapa. Tarde demais, suas patas se soltam: com 3, você é arremessado.', s5: 'Se o rival encaixar primeiro, solte o dedo. Agarre-se ao tronco e ele vai abrir a guarda.',
+  pc: 'No computador', pc1: 'Mouse: segure o botão e mova como se fosse o dedo.', pc2: 'Teclado: segure ↑ para avançar e levantar, aperte Espaço para arremessar e solte ↑ para se agarrar.',
+  shareWin: 'Arremessei meu rival a {d}!', shareLose: 'Fui arremessado da árvore! Na próxima eu ganho.' },
+de: { name: 'Deutsch', title: 'Käferwurf', desc: 'Horn drunterschieben, abwarten und den Gegner vom Baum schleudern! 3D-Käfer-Sumo mit einem Finger.',
+  loading: 'Lädt', play: 'Spielen', how: 'Spielanleitung', back: 'Zurück', again: 'Nochmal', home: 'Startseite', share: 'Teilen', copied: 'Kopiert', sound: 'Ton', lang: 'Sprache',
+  win: 'Geworfen!', lose: 'Du wurdest geworfen', early: 'Zu früh!', slip: 'Noch ein Bein!', letgo: 'Loslassen!', best: 'Rekord', newbest: 'Neuer Rekord!',
+  s1: 'Wische nach oben, um näher zu kommen und das Horn unter den Gegner zu schieben.', s2: 'Halte den Finger und warte. Seine Beine lösen sich eins nach dem anderen und leuchten.', s3: 'Sind 4 oder mehr Beine in der Luft, schnippe schnell nach oben und wirf ihn.', s4: 'Zu früh, und das Horn rutscht ab. Zu spät, und deine Beine lösen sich: Bei 3 wirst du geworfen.', s5: 'Ist der Gegner zuerst unter dir, lass los. Klammere dich an den Stamm, dann gibt er sich eine Blöße.',
+  pc: 'Am Computer', pc1: 'Maus: Taste gedrückt halten und wie einen Finger bewegen.', pc2: 'Tastatur: ↑ halten zum Vorrücken und Anheben, Leertaste zum Werfen, ↑ loslassen zum Festklammern.',
+  shareWin: 'Ich habe meinen Gegner {d} weit geworfen!', shareLose: 'Ich wurde vom Baum geworfen! Nächstes Mal gewinne ich.' },
+fr: { name: 'Français', title: 'Lancer de Scarabées', desc: 'Glisse ta corne dessous, attends qu’il décolle et projette ton rival hors de l’arbre ! Sumo de scarabées en 3D, à un doigt.',
+  loading: 'Chargement', play: 'Jouer', how: 'Comment jouer', back: 'Retour', again: 'Rejouer', home: 'Accueil', share: 'Partager', copied: 'Copié', sound: 'Son', lang: 'Langue',
+  win: 'Projeté !', lose: 'Tu as été projeté', early: 'Trop tôt !', slip: 'Encore une patte !', letgo: 'Lâche !', best: 'Record', newbest: 'Nouveau record !',
+  s1: 'Glisse vers le haut pour avancer et passer ta corne sous le rival.', s2: 'Garde le doigt posé et attends. Ses pattes décollent une à une et brillent.', s3: 'Dès que 4 pattes ou plus sont en l’air, fais un geste vif vers le haut pour le projeter.', s4: 'Trop tôt, ta corne glisse. Trop tard, tes pattes décollent : à 3, c’est toi qui voles.', s5: 'Si le rival passe dessous en premier, lève le doigt. Accroche-toi au tronc et il se découvrira.',
+  pc: 'Sur ordinateur', pc1: 'Souris : garde le bouton enfoncé et bouge comme avec le doigt.', pc2: 'Clavier : maintiens ↑ pour avancer et soulever, appuie sur Espace pour projeter, relâche ↑ pour t’accrocher.',
+  shareWin: 'J’ai projeté mon rival à {d} !', shareLose: 'On m’a éjecté de l’arbre ! La prochaine fois, je gagne.' },
+it: { name: 'Italiano', title: 'Lancio dello Scarabeo', desc: 'Infila il corno sotto, aspetta che si sollevi e lancia il rivale giù dall’albero! Sumo di scarabei in 3D con un dito.',
+  loading: 'Caricamento', play: 'Gioca', how: 'Come si gioca', back: 'Indietro', again: 'Ancora', home: 'Inizio', share: 'Condividi', copied: 'Copiato', sound: 'Audio', lang: 'Lingua',
+  win: 'Lanciato!', lose: 'Ti ha lanciato', early: 'Troppo presto!', slip: 'Ancora una zampa!', letgo: 'Lascia!', best: 'Record', newbest: 'Nuovo record!',
+  s1: 'Scorri verso l’alto per avvicinarti e infilare il corno sotto il rivale.', s2: 'Tieni premuto e aspetta. Le sue zampe si staccano una a una e si illuminano.', s3: 'Con 4 o più zampe in aria, dai un colpo rapido verso l’alto per lanciarlo.', s4: 'Troppo presto e il corno scivola via. Troppo tardi e si staccano le tue zampe: a 3 vieni lanciato.', s5: 'Se il rivale si infila per primo, alza il dito. Resta aggrappato al tronco e si scoprirà.',
+  pc: 'Al computer', pc1: 'Mouse: tieni premuto il pulsante e muovilo come un dito.', pc2: 'Tastiera: tieni premuto ↑ per avanzare e sollevare, premi Spazio per lanciare, rilascia ↑ per aggrapparti.',
+  shareWin: 'Ho lanciato il mio rivale a {d}!', shareLose: 'Mi hanno lanciato giù dall’albero! La prossima volta vinco io.' },
+ko: { name: '한국어', title: '장수풍뎅이 던지기', desc: '뿔을 상대 밑으로 밀어 넣고, 발이 뜨는 순간 던져라! 나무줄기에서 벌이는 한 손가락 3D 장수풍뎅이 씨름.',
+  loading: '준비 중', play: '시작', how: '게임 방법', back: '뒤로', again: '한 판 더', home: '처음으로', share: '공유', copied: '복사했습니다', sound: '소리', lang: '언어',
+  win: '한판승!', lose: '되던져졌다', early: '너무 빨라!', slip: '한 발만 더!', letgo: '손을 떼!', best: '최고 기록', newbest: '최고 기록 경신!',
+  s1: '위로 밀어 다가가서 뿔을 상대 밑으로 넣는다.', s2: '손을 떼지 말고 기다린다. 상대의 발이 하나씩 뜨며 빛난다.', s3: '발이 4개 이상 뜨면 위로 빠르게 튕겨 던진다.', s4: '너무 빠르면 뿔이 빠진다. 너무 늦으면 내 발이 뜨고, 3개가 뜨면 되던져진다.', s5: '상대가 먼저 파고들면 손을 뗀다. 나무에 매달려 버티면 상대에게 빈틈이 생긴다.',
+  pc: '컴퓨터에서 조작', pc1: '마우스: 버튼을 누른 채 손가락처럼 움직인다.', pc2: '키보드: ↑를 누르고 있으면 전진과 들어 올리기, 스페이스로 던지기, ↑를 떼면 매달리기.',
+  shareWin: '상대를 {d} 날려 버렸다!', shareLose: '되던져졌다! 다음엔 이긴다.' },
+'zh-Hant': { name: '繁體中文', title: '獨角仙拋摔', desc: '把角插到對手身下，等牠的腳離開樹幹，一口氣拋出去！單指操作的 3D 獨角仙相撲。',
+  loading: '準備中', play: '開始', how: '玩法', back: '返回', again: '再來一場', home: '回標題', share: '分享', copied: '已複製', sound: '聲音', lang: '語言',
+  win: '拋飛了！', lose: '被反拋了', early: '太早了！', slip: '還差一隻腳！', letgo: '放開手指！', best: '最遠', newbest: '刷新紀錄！',
+  s1: '往上滑動靠近，把角插到對手身下。', s2: '手指按住別放，等待。對手的腳會一隻隻離開並發光。', s3: '有 4 隻以上的腳離開時，快速往上彈，把牠拋出去。', s4: '太早，角會滑脫。太晚，自己的腳會離開，到 3 隻就會被反拋。', s5: '被對手先插進來時，放開手指。緊抓樹幹撐過去，對手就會露出破綻。',
+  pc: '電腦操作', pc1: '滑鼠：按住按鍵，像手指一樣移動。', pc2: '鍵盤：按住 ↑ 前進並抬起，按空白鍵拋出，放開 ↑ 緊抓樹幹。',
+  shareWin: '我把對手拋飛了 {d}！', shareLose: '我被反拋了！下次一定贏。' },
+id: { name: 'Bahasa Indonesia', title: 'Lempar Kumbang', desc: 'Selipkan tanduk ke bawah lawan, tunggu kakinya terangkat, lalu lempar dari pohon! Sumo kumbang 3D dengan satu jari.',
+  loading: 'Memuat', play: 'Main', how: 'Cara bermain', back: 'Kembali', again: 'Main lagi', home: 'Beranda', share: 'Bagikan', copied: 'Tersalin', sound: 'Suara', lang: 'Bahasa',
+  win: 'Terlempar!', lose: 'Kamu terlempar', early: 'Terlalu cepat!', slip: 'Satu kaki lagi!', letgo: 'Lepaskan!', best: 'Terjauh', newbest: 'Rekor baru!',
+  s1: 'Usap ke atas untuk mendekat dan menyelipkan tanduk ke bawah lawan.', s2: 'Tetap tahan dan tunggu. Kakinya terangkat satu per satu dan menyala.', s3: 'Saat 4 kaki atau lebih terangkat, jentikkan cepat ke atas untuk melempar.', s4: 'Terlalu cepat, tandukmu terlepas. Terlalu lama, kakimu terangkat: jika 3, kamu yang terlempar.', s5: 'Jika lawan menyelip lebih dulu, lepaskan jari. Bertahanlah di batang, lalu lawan akan lengah.',
+  pc: 'Di komputer', pc1: 'Mouse: tahan tombol dan gerakkan seperti jari.', pc2: 'Keyboard: tahan ↑ untuk maju dan mengangkat, tekan Spasi untuk melempar, lepaskan ↑ untuk mencengkeram.',
+  shareWin: 'Aku melempar lawan sejauh {d}!', shareLose: 'Aku terlempar dari pohon! Lain kali aku menang.' },
+ru: { name: 'Русский', title: 'Бросок жука', desc: 'Подсунь рог под соперника, дождись, когда лапы оторвутся, и сбрось его с дерева! 3D-сумо жуков одним пальцем.',
+  loading: 'Загрузка', play: 'Играть', how: 'Как играть', back: 'Назад', again: 'Ещё раз', home: 'В начало', share: 'Поделиться', copied: 'Скопировано', sound: 'Звук', lang: 'Язык',
+  win: 'Бросок!', lose: 'Тебя сбросили', early: 'Рано!', slip: 'Ещё одна лапа!', letgo: 'Отпусти!', best: 'Рекорд', newbest: 'Новый рекорд!',
+  s1: 'Веди пальцем вверх, чтобы подойти и подсунуть рог под соперника.', s2: 'Держи палец и жди. Его лапы отрываются одна за другой и светятся.', s3: 'Когда в воздухе 4 лапы или больше, резко смахни вверх — и бросок.', s4: 'Рано — рог соскользнёт. Поздно — оторвутся твои лапы: на третьей сбросят тебя.', s5: 'Если соперник подсунул рог первым, убери палец. Вцепись в ствол, выдержи — и он откроется.',
+  pc: 'На компьютере', pc1: 'Мышь: зажми кнопку и двигай, как пальцем.', pc2: 'Клавиатура: держи ↑, чтобы идти и поднимать, пробел — бросок, отпусти ↑, чтобы вцепиться.',
+  shareWin: 'Мой бросок — {d}!', shareLose: 'Меня сбросили с дерева! В следующий раз победа за мной.' },
+vi: { name: 'Tiếng Việt', title: 'Ném Bọ Cánh Cứng', desc: 'Luồn sừng xuống dưới, chờ chân đối thủ nhấc lên rồi hất nó khỏi thân cây! Sumo bọ cánh cứng 3D bằng một ngón tay.',
+  loading: 'Đang tải', play: 'Chơi', how: 'Cách chơi', back: 'Quay lại', again: 'Chơi lại', home: 'Màn hình chính', share: 'Chia sẻ', copied: 'Đã sao chép', sound: 'Âm thanh', lang: 'Ngôn ngữ',
+  win: 'Hất văng!', lose: 'Bạn bị hất văng', early: 'Sớm quá!', slip: 'Thêm một chân nữa!', letgo: 'Thả tay!', best: 'Xa nhất', newbest: 'Kỷ lục mới!',
+  s1: 'Vuốt lên để tiến lại gần và luồn sừng xuống dưới đối thủ.', s2: 'Giữ ngón tay và chờ. Chân đối thủ nhấc lên từng chiếc và phát sáng.', s3: 'Khi có từ 4 chân nhấc lên, hất nhanh lên trên để ném.', s4: 'Sớm quá thì sừng bị tuột. Muộn quá thì chân bạn nhấc lên: đủ 3 chân là bạn bị ném.', s5: 'Nếu đối thủ luồn sừng trước, hãy thả tay. Bám chặt thân cây, đối thủ sẽ lộ sơ hở.',
+  pc: 'Trên máy tính', pc1: 'Chuột: giữ nút và di chuyển như ngón tay.', pc2: 'Bàn phím: giữ ↑ để tiến và nâng, nhấn Space để ném, thả ↑ để bám chặt.',
+  shareWin: 'Tôi đã hất đối thủ xa {d}!', shareLose: 'Tôi bị hất khỏi cây! Lần sau tôi sẽ thắng.' },
+tr: { name: 'Türkçe', title: 'Böcek Fırlatma', desc: 'Boynuzunu altına sok, ayakları kalkana dek bekle ve rakibini ağaçtan fırlat! Tek parmakla 3D böcek sumosu.',
+  loading: 'Yükleniyor', play: 'Oyna', how: 'Nasıl oynanır', back: 'Geri', again: 'Tekrar', home: 'Ana ekran', share: 'Paylaş', copied: 'Kopyalandı', sound: 'Ses', lang: 'Dil',
+  win: 'Fırlattın!', lose: 'Fırlatıldın', early: 'Çok erken!', slip: 'Bir bacak daha!', letgo: 'Bırak!', best: 'Rekor', newbest: 'Yeni rekor!',
+  s1: 'Yukarı kaydırarak yaklaş ve boynuzunu rakibin altına sok.', s2: 'Parmağını çekmeden bekle. Bacakları tek tek kalkar ve parlar.', s3: '4 veya daha fazla bacak kalkınca hızla yukarı savurup fırlat.', s4: 'Erken davranırsan boynuzun kayar. Geç kalırsan kendi bacakların kalkar: 3 olunca fırlatılırsın.', s5: 'Rakip önce altına girerse parmağını çek. Gövdeye tutunup dayanırsan rakip açık verir.',
+  pc: 'Bilgisayarda', pc1: 'Fare: düğmeyi basılı tut ve parmak gibi hareket ettir.', pc2: 'Klavye: ilerlemek ve kaldırmak için ↑ tuşunu basılı tut, fırlatmak için Boşluk tuşuna bas, tutunmak için ↑ tuşunu bırak.',
+  shareWin: 'Rakibimi {d} uzağa fırlattım!', shareLose: 'Ağaçtan fırlatıldım! Bir dahaki sefere ben kazanacağım.' },
+th: { name: 'ไทย', title: 'เหวี่ยงด้วงกว่าง', desc: 'สอดเขาเข้าใต้ตัวคู่ต่อสู้ รอให้ขาลอย แล้วเหวี่ยงให้หลุดจากต้นไม้! ซูโม่ด้วงกว่าง 3 มิติ เล่นด้วยนิ้วเดียว',
+  loading: 'กำลังโหลด', play: 'เริ่มเล่น', how: 'วิธีเล่น', back: 'กลับ', again: 'อีกครั้ง', home: 'หน้าแรก', share: 'แชร์', copied: 'คัดลอกแล้ว', sound: 'เสียง', lang: 'ภาษา',
+  win: 'เหวี่ยงสำเร็จ!', lose: 'คุณถูกเหวี่ยง', early: 'เร็วไป!', slip: 'อีกขาเดียว!', letgo: 'ปล่อยนิ้ว!', best: 'ไกลสุด', newbest: 'สถิติใหม่!',
+  s1: 'ปัดขึ้นเพื่อเข้าใกล้ แล้วสอดเขาเข้าใต้ตัวคู่ต่อสู้', s2: 'แตะค้างไว้แล้วรอ ขาของคู่ต่อสู้จะลอยขึ้นทีละข้างและเรืองแสง', s3: 'เมื่อขาลอย 4 ข้างขึ้นไป ให้สะบัดนิ้วขึ้นเร็ว ๆ เพื่อเหวี่ยง', s4: 'เร็วไปเขาจะหลุด ช้าไปขาของเราจะลอยเอง ครบ 3 ข้างเราจะถูกเหวี่ยง', s5: 'ถ้าคู่ต่อสู้สอดเขาก่อน ให้ปล่อยนิ้ว เกาะลำต้นไว้ให้แน่น แล้วคู่ต่อสู้จะเปิดช่องว่าง',
+  pc: 'เล่นบนคอมพิวเตอร์', pc1: 'เมาส์: กดปุ่มค้างไว้แล้วขยับเหมือนใช้นิ้ว', pc2: 'คีย์บอร์ด: กด ↑ ค้างเพื่อเดินหน้าและงัด กด Space เพื่อเหวี่ยง ปล่อย ↑ เพื่อเกาะ',
+  shareWin: 'ฉันเหวี่ยงคู่ต่อสู้ไปไกล {d}!', shareLose: 'ฉันถูกเหวี่ยงตกต้นไม้! คราวหน้าต้องชนะ' },
+ar: { name: 'العربية', rtl: 1, title: 'رمي الخنافس', desc: 'أدخل قرنك تحت خصمك، وانتظر حتى ترتفع أرجله، ثم اقذفه عن الشجرة! سومو خنافس ثلاثي الأبعاد بإصبع واحد.',
+  loading: 'جارٍ التحميل', play: 'ابدأ', how: 'طريقة اللعب', back: 'رجوع', again: 'مرة أخرى', home: 'الرئيسية', share: 'مشاركة', copied: 'تم النسخ', sound: 'الصوت', lang: 'اللغة',
+  win: 'رمية رائعة!', lose: 'لقد رماك خصمك', early: 'مبكر جدًا!', slip: 'بقيت رجل واحدة!', letgo: 'ارفع إصبعك!', best: 'أبعد رمية', newbest: 'رقم قياسي جديد!',
+  s1: 'اسحب إلى الأعلى لتقترب وتُدخل قرنك تحت الخصم.', s2: 'أبقِ إصبعك وانتظر. ترتفع أرجله واحدة تلو الأخرى وتضيء.', s3: 'عندما ترتفع 4 أرجل أو أكثر، انقر بسرعة إلى الأعلى لترميه.', s4: 'إن استعجلت انزلق قرنك، وإن تأخرت ارتفعت أرجلك أنت: عند 3 أرجل يرميك الخصم.', s5: 'إذا سبقك الخصم وأدخل قرنه، ارفع إصبعك. تشبث بالجذع حتى تنكشف ثغرته.',
+  pc: 'على الحاسوب', pc1: 'الفأرة: اضغط الزر باستمرار وحرّكها كما تحرّك إصبعك.', pc2: 'لوحة المفاتيح: استمر بالضغط على ↑ للتقدم والرفع، واضغط المسافة للرمي، واترك ↑ للتشبث.',
+  shareWin: 'رميت خصمي مسافة {d}!', shareLose: 'رماني خصمي عن الشجرة! سأفوز في المرة القادمة.' },
+hi: { name: 'हिन्दी', title: 'बीटल पटक', desc: 'सींग को विरोधी के नीचे घुसाओ, पैर उठने का इंतज़ार करो और उसे पेड़ से उछाल दो! एक उंगली से खेलें 3D बीटल सूमो।',
+  loading: 'लोड हो रहा है', play: 'खेलें', how: 'कैसे खेलें', back: 'वापस', again: 'फिर से', home: 'शुरुआती स्क्रीन', share: 'शेयर करें', copied: 'कॉपी हो गया', sound: 'आवाज़', lang: 'भाषा',
+  win: 'उछाल दिया!', lose: 'आप उछाल दिए गए', early: 'बहुत जल्दी!', slip: 'बस एक पैर और!', letgo: 'उंगली हटाओ!', best: 'सबसे दूर', newbest: 'नया रिकॉर्ड!',
+  s1: 'ऊपर स्वाइप करके पास जाएँ और सींग को विरोधी के नीचे घुसाएँ।', s2: 'उंगली दबाए रखें और रुकें। उसके पैर एक-एक करके उठते और चमकते हैं।', s3: '4 या ज़्यादा पैर उठते ही तेज़ी से ऊपर झटका देकर उछाल दें।', s4: 'जल्दी की तो सींग फिसल जाएगा। देर की तो आपके पैर उठेंगे: 3 उठते ही आप उछाल दिए जाएँगे।', s5: 'अगर विरोधी पहले सींग घुसा दे, तो उंगली हटा लें। तने से चिपके रहें, फिर उसे सँभलने में वक़्त लगेगा और आपको मौका मिलेगा।',
+  pc: 'कंप्यूटर पर', pc1: 'माउस: बटन दबाए रखें और उंगली की तरह चलाएँ।', pc2: 'कीबोर्ड: आगे बढ़ने और उठाने के लिए ↑ दबाए रखें, उछालने के लिए Space दबाएँ, चिपकने के लिए ↑ छोड़ें।',
+  shareWin: 'मैंने विरोधी को {d} दूर उछाल दिया!', shareLose: 'मुझे पेड़ से उछाल दिया गया! अगली बार जीत मेरी।' },
+bn: { name: 'বাংলা', title: 'গুবরে পোকা ছোড়া', desc: 'প্রতিপক্ষের নিচে শিং ঢোকাও, পা ওঠার অপেক্ষা করো, তারপর গাছ থেকে ছুড়ে ফেলো! এক আঙুলে খেলার 3D গুবরে পোকার সুমো।',
+  loading: 'লোড হচ্ছে', play: 'খেলো', how: 'কীভাবে খেলবে', back: 'ফিরে যাও', again: 'আবার', home: 'শুরুর পাতা', share: 'শেয়ার', copied: 'কপি হয়েছে', sound: 'শব্দ', lang: 'ভাষা',
+  win: 'ছুড়ে ফেলেছ!', lose: 'তোমাকেই ছুড়ে ফেলেছে', early: 'খুব তাড়াতাড়ি!', slip: 'আর একটি পা!', letgo: 'আঙুল তোলো!', best: 'সবচেয়ে দূরে', newbest: 'নতুন রেকর্ড!',
+  s1: 'উপরে সোয়াইপ করে কাছে যাও এবং প্রতিপক্ষের নিচে শিং ঢোকাও।', s2: 'আঙুল চেপে রেখে অপেক্ষা করো। ওর পা একটি একটি করে উঠবে আর জ্বলবে।', s3: '৪টি বা তার বেশি পা উঠলে দ্রুত উপরে ঝটকা দিয়ে ছুড়ে ফেলো।', s4: 'তাড়াহুড়ো করলে শিং ফসকে যাবে। দেরি করলে তোমার পা উঠবে: ৩টি উঠলেই তোমাকে ছুড়ে ফেলবে।', s5: 'প্রতিপক্ষ আগে শিং ঢোকালে আঙুল তুলে নাও। গাছ আঁকড়ে টিকে থাকলে তুমি পাল্টা সুযোগ পাবে।',
+  pc: 'কম্পিউটারে', pc1: 'মাউস: বোতাম চেপে ধরে আঙুলের মতো নাড়াও।', pc2: 'কিবোর্ড: এগোতে ও তুলতে ↑ চেপে রাখো, ছুড়তে Space চাপো, আঁকড়ে থাকতে ↑ ছেড়ে দাও।',
+  shareWin: 'প্রতিপক্ষকে {d} দূরে ছুড়ে ফেলেছি!', shareLose: 'আমাকে গাছ থেকে ছুড়ে ফেলেছে! পরের বার আমিই জিতব।' },
+ur: { name: 'اردو', rtl: 1, title: 'بھونرا پچھاڑ', desc: 'اپنا سینگ حریف کے نیچے ڈالیں، پاؤں اٹھنے کا انتظار کریں اور اسے درخت سے اچھال دیں! ایک انگلی سے کھیلیں 3D بھونرا سومو۔',
+  loading: 'لوڈ ہو رہا ہے', play: 'کھیلیں', how: 'کیسے کھیلیں', back: 'واپس', again: 'دوبارہ', home: 'ابتدائی صفحہ', share: 'شیئر کریں', copied: 'کاپی ہو گیا', sound: 'آواز', lang: 'زبان',
+  win: 'اچھال دیا!', lose: 'آپ کو اچھال دیا گیا', early: 'بہت جلدی!', slip: 'بس ایک پاؤں اور!', letgo: 'انگلی ہٹائیں!', best: 'سب سے دور', newbest: 'نیا ریکارڈ!',
+  s1: 'اوپر سوائپ کر کے قریب جائیں اور سینگ حریف کے نیچے ڈالیں۔', s2: 'انگلی دبائے رکھیں اور انتظار کریں۔ اس کے پاؤں ایک ایک کر کے اٹھتے اور چمکتے ہیں۔', s3: '4 یا زیادہ پاؤں اٹھ جائیں تو تیزی سے اوپر جھٹکا دے کر اچھال دیں۔', s4: 'جلدی کی تو سینگ پھسل جائے گا۔ دیر کی تو آپ کے پاؤں اٹھیں گے: 3 اٹھتے ہی آپ کو اچھال دیا جائے گا۔', s5: 'اگر حریف پہلے سینگ ڈال دے تو انگلی ہٹا لیں۔ تنے سے چمٹے رہیں، پھر آپ کو جوابی موقع ملے گا۔',
+  pc: 'کمپیوٹر پر', pc1: 'ماؤس: بٹن دبائے رکھیں اور انگلی کی طرح حرکت دیں۔', pc2: 'کی بورڈ: آگے بڑھنے اور اٹھانے کے لیے ↑ دبائے رکھیں، اچھالنے کے لیے Space دبائیں، چمٹنے کے لیے ↑ چھوڑ دیں۔',
+  shareWin: 'میں نے حریف کو {d} دور اچھال دیا!', shareLose: 'مجھے درخت سے اچھال دیا گیا! اگلی بار جیت میری ہوگی۔' },
+sw: { name: 'Kiswahili', title: 'Rusha Mbawakawa', desc: 'Ingiza pembe chini ya mpinzani, subiri miguu iinuke, kisha mrushe kutoka mtini! Sumo ya mbawakawa ya 3D kwa kidole kimoja.',
+  loading: 'Inapakia', play: 'Cheza', how: 'Jinsi ya kucheza', back: 'Rudi', again: 'Tena', home: 'Mwanzo', share: 'Shiriki', copied: 'Imenakiliwa', sound: 'Sauti', lang: 'Lugha',
+  win: 'Umemrusha!', lose: 'Umerushwa', early: 'Mapema mno!', slip: 'Bado mguu mmoja!', letgo: 'Achilia!', best: 'Mbali zaidi', newbest: 'Rekodi mpya!',
+  s1: 'Telezesha kidole juu ili ukaribie na kuingiza pembe chini ya mpinzani.', s2: 'Endelea kushikilia na usubiri. Miguu yake inainuka mmoja mmoja na kung’aa.', s3: 'Miguu 4 au zaidi ikiinuka, telezesha juu kwa haraka ili umrushe.', s4: 'Ukiwahi, pembe itateleza. Ukichelewa, miguu yako itainuka: ikifika 3, unarushwa wewe.', s5: 'Mpinzani akiingiza pembe kwanza, achilia kidole. Shikilia shina kwa nguvu, naye atakupa nafasi.',
+  pc: 'Kwenye kompyuta', pc1: 'Kipanya: shikilia kitufe na ukisogeze kama kidole.', pc2: 'Kibodi: shikilia ↑ kusonga mbele na kuinua, bonyeza Space kurusha, achilia ↑ kushikilia shina.',
+  shareWin: 'Nimemrusha mpinzani umbali wa {d}!', shareLose: 'Nimerushwa kutoka mtini! Wakati ujao nitashinda.' },
+ta: { name: 'தமிழ்', title: 'வண்டு வீச்சு', desc: 'கொம்பை எதிரியின் அடியில் நுழைத்து, கால்கள் எழும் வரை காத்திருந்து, மரத்திலிருந்து தூக்கி வீசுங்கள்! ஒரு விரலில் ஆடும் 3D வண்டு சுமோ.',
+  loading: 'ஏற்றுகிறது', play: 'விளையாடு', how: 'விளையாடும் முறை', back: 'பின்செல்', again: 'மீண்டும்', home: 'முகப்பு', share: 'பகிர்', copied: 'நகலெடுக்கப்பட்டது', sound: 'ஒலி', lang: 'மொழி',
+  win: 'வீசிவிட்டீர்கள்!', lose: 'நீங்கள் வீசப்பட்டீர்கள்', early: 'மிக சீக்கிரம்!', slip: 'இன்னும் ஒரு கால்!', letgo: 'விரலை எடுங்கள்!', best: 'அதிக தூரம்', newbest: 'புதிய சாதனை!',
+  s1: 'மேலே தேய்த்து நெருங்கி, கொம்பை எதிரியின் அடியில் நுழையுங்கள்.', s2: 'விரலை எடுக்காமல் காத்திருங்கள். அதன் கால்கள் ஒவ்வொன்றாக எழுந்து ஒளிரும்.', s3: '4 அல்லது அதற்கு மேற்பட்ட கால்கள் எழுந்ததும், வேகமாக மேலே சுண்டி வீசுங்கள்.', s4: 'அவசரப்பட்டால் கொம்பு நழுவும். தாமதித்தால் உங்கள் கால்கள் எழும்: 3 எழுந்தால் நீங்கள் வீசப்படுவீர்கள்.', s5: 'எதிரி முதலில் கொம்பை நுழைத்தால் விரலை எடுங்கள். மரத்தைப் பற்றிக்கொண்டு தாங்கினால், உங்களுக்கு வாய்ப்பு கிடைக்கும்.',
+  pc: 'கணினியில்', pc1: 'மவுஸ்: பொத்தானை அழுத்தியபடி விரலைப் போல நகர்த்துங்கள்.', pc2: 'விசைப்பலகை: முன்னேறவும் தூக்கவும் ↑ அழுத்திப் பிடியுங்கள், வீச Space அழுத்துங்கள், பற்றிக்கொள்ள ↑ விடுங்கள்.',
+  shareWin: 'எதிரியை {d} தூரம் வீசினேன்!', shareLose: 'என்னை மரத்திலிருந்து வீசிவிட்டது! அடுத்த முறை வெல்வேன்.' },
+};
+
+const match = (tag) => {
+  if (!tag) return null;
+  if (LANGS[tag]) return tag;
+  const base = tag.toLowerCase().split('-')[0];
+  if (base === 'zh') return 'zh-Hant';
+  if (base === 'in') return 'id';
+  return LANGS[base] ? base : null;
+};
+let cur = 'en';
+export function detect() {
+  let saved; try { saved = localStorage.getItem('kabuto.lang'); } catch {}
+  const list = [new URLSearchParams(location.search).get('lang'), saved, ...(navigator.languages || [navigator.language])];
+  return list.map(match).find(Boolean) || 'en';
+}
+export const lang = () => cur;
+export const t = (k) => LANGS[cur][k] ?? LANGS.en[k];
+export const plainTitle = () => t('title').replace('\u200b', ''); // 改行位置の印を除く
+export function meters(m) {
+  // 数字は全言語で 0-9 にそろえ、小数点の記号だけ言語に合わせる
+  const n = new Intl.NumberFormat(cur, { minimumFractionDigits: 1, maximumFractionDigits: 1, numberingSystem: 'latn' }).format(m);
+  return cur === 'ru' ? `${n} м` : ['ja', 'ko', 'zh-Hant'].includes(cur) ? `${n}m` : `${n} m`;
+}
+export function apply(code, save) {
+  cur = match(code) || 'en';
+  if (save) try { localStorage.setItem('kabuto.lang', cur); } catch {}
+  document.documentElement.lang = cur;
+  document.documentElement.dir = LANGS[cur].rtl ? 'rtl' : 'ltr';
+  document.title = plainTitle();
+  document.querySelector('meta[name=description]').content = t('desc');
+  document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+  document.querySelectorAll('[data-label]').forEach((e) => e.setAttribute('aria-label', t(e.dataset.label)));
+}
