@@ -22,7 +22,7 @@ GitHub Pages を `main` ブランチの `/ (root)` から配信します。ビ�
 ![APK の配布ページの QR コード](docs/apk-qr.png)
 
 `main` に push すると、GitHub Actions（`.github/workflows/android.yml`）が APK を作って差し替えます。この APK の広告は、いつもテスト用です。
-署名鍵の Secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）を登録すると、Google Play 用の AAB（`kabuto-release-aab`）も作ります。
+Google Play への掲載情報と AAB の送信は play-publisher から行います（[docs/store/listing.md](docs/store/listing.md)）。このリポジトリへの署名鍵の登録は不要です。
 
 AdMob の本番 ID は2か所にあります。アプリ ID は `android/app/src/main/res/values/strings.xml` の `admob_app_id`、広告ユニット ID は `js/ads.js` の `UNITS.production`。ユニット ID が空の種類は、本番ビルドでは表示されません。
 
