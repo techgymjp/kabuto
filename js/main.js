@@ -4,12 +4,16 @@ import { Bout, FlickDetector, FoeQueue, dayKey, dailyFoe, isNextDay, seeded } fr
 import { Beetle } from './beetle.js';
 import { Stage, R, GROUND } from './scene.js';
 import { audio } from './audio.js';
+import { Ads } from './ads.js';
 import { makeCard } from './card.js';
 import { LANGS, detect, apply, t, meters, lang, plainTitle, shortDate } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const touchOnly = !matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
+// アプリ（Capacitor）で動いているか
+const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+const plugin = (name) => (NATIVE ? window.Capacitor.Plugins?.[name] : null);
+const touchOnly = NATIVE || !matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
 const lite = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4;
 const query = new URLSearchParams(location.search);
 // 弱そうな端末は、最初から軽い画質で始める。前に下げた端末は、その1段上から試す
@@ -19,6 +23,7 @@ try { level = Math.max(level, Math.min(Q.steps.length - 1, (parseInt(localStorag
 if (query.has('quality')) level = Math.max(0, Math.min(Q.steps.length - 1, +query.get('quality') || 0));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.documentElement.classList.toggle('touch', touchOnly);
+document.documentElement.classList.toggle('native', NATIVE);
 apply(detect());
 
 let stage, me, foe, foes, bout = null, screen = 'load', flight = null, resultAt = 0, best = 0, shareText = '', time = 0;
@@ -38,6 +43,7 @@ function useDaily() { // 組んだ瞬間に、その日の1回を使ったこと
   daily = { d, m: 0, done: false, days: daily && isNextDay(daily.d, d) ? daily.days + 1 : 1 }; saveDaily();
 }
 const score = () => (!daily.done ? '–' : daily.m ? meters(daily.m) : t('lose'));
+const showPolicy = () => { $('policy').href = lang() === 'ja' ? 'https://techgym.jp/privacy-policy/' : 'https://techgym.jp/privacy-policy-en/'; };
 function showDaily() { $('daily').textContent = playedToday() ? `${t('daily')}  ${score()}` : t('daily'); }
 const YM = -1.55; // 自分の位置。相手はここから間合いのぶん上
 
@@ -48,9 +54,10 @@ function fitTitle() { // 長い題名は、はみ出さない大きさまで縮�
 }
 function show(name) {
   screen = name;
-  for (const id of ['load', 'title', 'how', 'result']) $(id).hidden = id !== name;
+  for (const id of ['load', 'title', 'how', 'pause', 'offer', 'result']) $(id).hidden = id !== name;
   $('hud').hidden = name !== 'play';
-  if (name === 'title') { fitTitle(); showDaily(); }
+  Ads.setBanner(['title', 'how', 'pause', 'result'].includes(name)); // 勝負の最中は出さない
+  if (name === 'title') { fitTitle(); showDaily(); showPolicy(); }
 }
 let wordTimer;
 function word(key, cls = '') {
@@ -86,7 +93,7 @@ addEventListener('keydown', (e) => {
   if (screen !== 'play') return;
   if (['ArrowUp', 'KeyW'].includes(e.code)) { input.key = true; e.preventDefault(); }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { if (bout.state === 'over') { if (flight?.real > 0.9) flight.fast = true; } else if (bout.state === 'grapple') input.keyFlick = 0.6; } }
-  if (e.code === 'Escape') toTitle();
+  if (e.code === 'Escape') pause();
 });
 addEventListener('keyup', (e) => { if (['ArrowUp', 'KeyW'].includes(e.code)) input.key = false; });
 addEventListener('blur', () => { input.key = false; input.touching = false; });
@@ -109,16 +116,17 @@ function placeAll(y0 = YM) {
   me.root.position.set(0, y0, R - 0.02); me.root.rotation.set(0, 0, 0);
   foe.root.position.set(0, y0 + bout.d, R - 0.02); foe.root.rotation.set(0, 0, Math.PI);
 }
-function setFoe(kind) {
+function setFoe(kind, seed = Math.floor(Math.random() * 2 ** 31)) {
   foe = foes[kind]; leaving = leaving.filter((f) => f.b !== foe);
   foe.clean(); foe.root.visible = true;
   const D = run.daily;
-  bout = D ? new Bout(T.foes[kind], D.level, seeded(D.seed), D.seed) : new Bout(T.foes[kind], run.wins);
+  bout = D ? new Bout(T.foes[kind], D.level, seeded(D.seed), D.seed) : new Bout(T.foes[kind], run.wins, seeded(seed), seed);
+  run.seed = D ? D.seed : seed; // やり直しでは、同じ相手・同じ乱数を使う
 }
 function clearInput() { input.carry = 0; input.keyFlick = 0; input.idle = 0; input.last = input.y; flick.reset(); }
 function count() { $('count').textContent = run.daily ? t('daily') : run.wins ? t('streak').replace('{n}', run.wins) : ''; }
 function reset(kind, today = null) {
-  run = { daily: today, wins: 0, far: 0, photos: [], queue: new FoeQueue() };
+  run = { daily: today, retries: 0, wins: 0, far: 0, photos: [], queue: new FoeQueue() };
   flight = between = null; leaving = []; input.touching = false; clearInput();
   for (const b of Object.values(foes)) b.root.visible = false;
   me.clean(); me.root.visible = true; me.shownD = T.approach.start;
@@ -149,13 +157,39 @@ function updateBetween(dt) {
   input.last = input.y; input.carry = 0; input.keyFlick = 0; flick.reset();
   if (u >= B.arrive) { between = null; me.shownD = bout.d; me.root.rotation.z = 0; me.root.position.x = 0; }
 }
-async function start(today) {
-  if (start.busy) return; start.busy = true;
-  await audio.unlock(); // 音が鳴る状態になってから始める
-  audio.play('tap'); reset(null, today); show('play'); word(foe.kind); start.busy = false;
+// 画面を移る操作。アプリでは、手引きのとおり毎回ここで全画面広告をはさむ（Web 版では何も起きない）
+let moving = false;
+async function move(go) {
+  if (moving) return; moving = true;
+  try { await Ads.showInterstitial(); await go(); } finally { moving = false; }
 }
-function toTitle() { reset('big'); show('title'); }
+const start = (today) => move(async () => {
+  await audio.unlock(); // 音が鳴る状態になってから始める
+  audio.play('tap'); reset(null, today); show('play'); word(foe.kind);
+});
+const toTitle = () => move(() => { audio.pause(false); reset('big'); show('title'); });
+function pause() {
+  if (screen !== 'play') return;
+  input.touching = input.key = false; audio.pause(true); show('pause');
+}
+const resume = () => move(async () => { await audio.unlock(); clearInput(); show('play'); });
 
+// ---- やり直し（アプリだけ）。広告を最後まで見ると、同じ相手・同じ条件でもう一度戦える ----
+const canRetry = () => !run.daily && run.retries < T.retry.max && Ads.canReward;
+let offerTimer;
+function offer() {
+  show('offer'); $('retry').disabled = $('giveup').disabled = false;
+  const bar = $('offerbar'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = `drain ${T.retry.seconds}s linear forwards`;
+  clearTimeout(offerTimer); offerTimer = setTimeout(result, T.retry.seconds * 1000);
+}
+async function acceptOffer() {
+  clearTimeout(offerTimer); $('offerbar').style.animation = 'none'; $('retry').disabled = $('giveup').disabled = true;
+  if (await Ads.showRewarded() !== 'rewarded') return result();
+  await audio.unlock();
+  run.retries++; flight = null; clearInput(); if (!run.wins) run.photos = [];
+  me.clean(); me.root.visible = true; me.shownD = T.approach.start; setFoe(foe.kind, run.seed); placeAll();
+  stage.roll = 0; stage.home(0, true); $('meter').hidden = true; show('play'); word(foe.kind);
+}
 function startDaily() {
   const key = dayKey();
   if (playedToday()) { run = { daily: { key, ...dailyFoe(key) }, wins: 0, far: daily.m, photos: run.daily?.key === key ? run.photos : [] }; audio.unlock(); result(); }
@@ -266,7 +300,7 @@ function updateFlight(f, dt, real, watch) {
   }
   if (!watch || screen !== 'play') return;
   if (f.win && !run.daily) { if (f.phase === 'down' && f.t > T.between.flyShown) nextFoe(); }
-  else if (f.phase === 'down' && f.t > 1.7) result();
+  else if (f.phase === 'down' && f.t > 1.7) { if (!f.win && canRetry()) offer(); else result(); }
 }
 
 // 今日の一番の結果
@@ -303,18 +337,31 @@ function result() {
 function runResult() {
   const n = run.wins, rec = n > best;
   if (rec) { best = n; try { localStorage.setItem('kabuto.streak', String(best)); } catch {} }
-  const streak = t('streak').replace('{n}', n), far = `${t('far')} ${meters(run.far)}`;
+  const streak = t('streak').replace('{n}', n), redo = run.retries ? t('retries').replace('{n}', run.retries) : '', far = `${t('far')} ${meters(run.far)}`;
   $('res').textContent = t('lose');
   $('total').textContent = streak;
-  $('far').textContent = far; $('far').hidden = !n;
+  const notes = [n && far, redo].filter(Boolean).join(' / ');
+  $('far').textContent = notes; $('far').hidden = !notes;
   $('bestline').textContent = rec ? t('newbest') : `${t('best')}: ${t('streak').replace('{n}', best)}`;
   $('bestline').className = rec ? 'rec' : ''; $('bestline').hidden = !best;
-  shareText = n ? `${streak} / ${far}` : t('shareLose');
+  shareText = n ? `${streak} / ${notes}` : [t('shareLose'), redo].filter(Boolean).join(' ');
   return { big: n ? streak : t('lose'), small: n ? far : '' };
 }
 
 async function share() {
-  const url = `${location.origin}${location.pathname}?lang=${lang()}`, text = `${shareText} ${plainTitle()}`;
+  const url = `${NATIVE ? 'https://techgymjp.github.io/kabuto/' : location.origin + location.pathname}?lang=${lang()}`, text = `${shareText} ${plainTitle()}`;
+  if (NATIVE) { // アプリでは Android の共有メニューを出す
+    const Share = plugin('Share'), Files = plugin('Filesystem');
+    try {
+      let files;
+      if (card && Files) {
+        const data = await new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = ng; r.readAsDataURL(card); });
+        files = [(await Files.writeFile({ path: card.name, data, directory: 'CACHE' })).uri];
+      }
+      await Share.share(files ? { text: `${text}\n${url}`, files, dialogTitle: t('share') } : { text, url, dialogTitle: t('share') });
+    } catch {} // 閉じただけのときもここへ来る
+    return;
+  }
   const files = card ? [card] : [];
   if (navigator.share) {
     const withPhoto = files.length && navigator.canShare?.({ files });
@@ -393,7 +440,7 @@ function frame(ms) {
   if (lite && screen !== 'play' && gap < 30) return;
   last = ms;
   const real = Math.min(0.05, gap / 1000); time += real;
-  if (screen === 'how' && lite) return;
+  if (screen === 'pause' || (screen === 'how' && lite)) return;
   if (screen === 'play' && gap < 200) {
     watchSpeed(gap);
   }
@@ -421,7 +468,7 @@ function frame(ms) {
 function buildLang() {
   const s = $('lang');
   for (const [k, v] of Object.entries(LANGS)) { const o = document.createElement('option'); o.value = k; o.textContent = v.name; o.lang = k; s.append(o); }
-  s.value = lang(); s.onchange = () => { apply(s.value, true); fitTitle(); showDaily(); };
+  s.value = lang(); s.onchange = () => { apply(s.value, true); fitTitle(); showDaily(); showPolicy(); };
 }
 const showMute = () => { for (const b of document.querySelectorAll('.mute')) { b.classList.toggle('off', audio.muted); b.setAttribute('aria-pressed', String(!audio.muted)); } };
 async function boot() {
@@ -441,11 +488,24 @@ async function boot() {
   addEventListener('resize', () => { stage.resize(); fitTitle(); });
   $('play').onclick = () => start(); $('daily').onclick = startDaily; $('again').onclick = () => { if (now() - resultAt > 0.35) start(); };
   $('howbtn').onclick = () => { audio.unlock(); show('how'); $('how').scrollTop = 0; };
-  $('back').onclick = () => show('title');
-  $('home').onclick = toTitle; $('exit').onclick = toTitle; $('share').onclick = share;
+  $('back').onclick = () => move(() => show('title'));
+  $('home').onclick = toTitle; $('exit').onclick = pause; $('resume').onclick = resume; $('quit').onclick = toTitle;
+  $('retry').onclick = acceptOffer; $('giveup').onclick = () => { clearTimeout(offerTimer); result(); }; $('share').onclick = share;
   for (const b of document.querySelectorAll('.mute')) b.onclick = () => { audio.unlock(); audio.toggle(); showMute(); };
-  document.addEventListener('visibilitychange', () => { audio.pause(document.hidden); input.touching = false; input.key = false; if (!document.hidden && screen === 'title') showDaily(); });
-  if (query.has('debug')) window.kabuto = { get bout() { return bout; }, get flight() { return flight; }, get between() { return between; }, get run() { return run; }, get foe() { return foe; }, get daily() { return daily; }, setFoe(k) { for (const b of Object.values(foes)) b.root.visible = false; setFoe(k); placeAll(); }, get screen() { return screen; }, stage, me, input, start, reset, T };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); audio.pause(document.hidden || screen === 'pause'); input.touching = false; input.key = false; if (!document.hidden && screen === 'title') showDaily(); });
+  $('version').textContent = window.APP_VERSION || '';
+  Ads.initDone.then(() => { $('adset').hidden = !Ads.privacyOptionsRequired; });
+  $('adset').onclick = () => Ads.showPrivacyOptions();
+  // Android の戻るボタン
+  plugin('App')?.addListener('backButton', () => {
+    if (moving) return;
+    if (screen === 'play') pause();
+    else if (screen === 'pause') resume();
+    else if (screen === 'how') $('back').click();
+    else if (screen === 'offer') $('giveup').click();
+    else plugin('App').exitApp();
+  });
+  if (query.has('debug')) window.kabuto = { get bout() { return bout; }, get flight() { return flight; }, get between() { return between; }, get run() { return run; }, get foe() { return foe; }, get daily() { return daily; }, setFoe(k) { for (const b of Object.values(foes)) b.root.visible = false; setFoe(k); placeAll(); }, get screen() { return screen; }, stage, me, input, start, reset, T }; // @web-only 動作確認用。アプリのビルドでは取り除く
   show('title'); requestAnimationFrame(frame);
 }
 boot().catch((e) => { console.error(e); $('loadtext').textContent = t('nogl'); document.querySelector('.track').hidden = true; });

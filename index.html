@@ -6,20 +6,20 @@
 <title>カブトムシ投げ</title>
 <meta name="description" content="角を相手の下へ差し込み、足が浮いた瞬間にはね上げろ！木の幹で戦う、指1本の3Dカブトムシ相撲。">
 <meta name="theme-color" content="#174a52">
-<meta property="og:type" content="website">
-<meta property="og:title" content="カブトムシ投げ / Beetle Toss">
-<meta property="og:description" content="角を差し込んで、待って、はね上げろ。 Slip your horn under, wait for the lift, and toss!">
-<meta property="og:url" content="https://techgymjp.github.io/kabuto/">
-<meta property="og:image" content="https://techgymjp.github.io/kabuto/img/og.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://techgymjp.github.io/kabuto/">
+<meta property="og:type" content="website"> <!-- @web-only -->
+<meta property="og:title" content="カブトムシ投げ / Beetle Toss"> <!-- @web-only -->
+<meta property="og:description" content="角を差し込んで、待って、はね上げろ。 Slip your horn under, wait for the lift, and toss!"> <!-- @web-only -->
+<meta property="og:url" content="https://techgymjp.github.io/kabuto/"> <!-- @web-only -->
+<meta property="og:image" content="https://techgymjp.github.io/kabuto/img/og.jpg"> <!-- @web-only -->
+<meta name="twitter:card" content="summary_large_image"> <!-- @web-only -->
+<link rel="canonical" href="https://techgymjp.github.io/kabuto/"> <!-- @web-only -->
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/dela-subset.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="vendor/three.min.js">
 <link rel="modulepreload" href="js/scene.js"><link rel="modulepreload" href="js/beetle.js"><link rel="modulepreload" href="js/i18n.js">
-<link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/card.js"><link rel="modulepreload" href="js/rules.js"><link rel="modulepreload" href="js/tuning.js">
+<link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/ads.js"><link rel="modulepreload" href="js/card.js"><link rel="modulepreload" href="js/rules.js"><link rel="modulepreload" href="js/tuning.js">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -45,13 +45,14 @@
     <h2 data-t="how">遊び方</h2>
     <ol><li data-t="s1"></li><li data-t="s2"></li><li data-t="s3"></li><li data-t="s4"></li><li data-t="s5"></li><li data-t="s6"></li><li data-t="s7"></li><li data-t="s8"></li></ol>
     <div class="pc"><h3 data-t="pc"></h3><p data-t="pc1"></p><p data-t="pc2"></p></div>
+    <div class="app"><a id="policy" target="_blank" rel="noopener" data-t="privacy"></a><button id="adset" data-t="adset" hidden></button><span id="version" dir="ltr"></span></div>
     <button id="back" class="main" data-t="back">もどる</button>
   </div>
 </section>
 
 <div id="hud" hidden>
   <div class="corner">
-    <button id="exit" class="round" data-label="home"><svg viewBox="0 0 24 24"><path class="wave" d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button id="exit" class="round" data-label="pause"><svg viewBox="0 0 24 24"><path class="wave" d="M9 6v12M15 6v12"/></svg></button>
     <button class="round mute" data-label="sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
   </div>
   <div id="count"></div>
@@ -59,6 +60,20 @@
   <div id="word" role="status"></div>
   <div id="cue" aria-hidden="true"><svg viewBox="0 0 40 90"><path d="M20 84V12M6 27 20 10l14 17"/></svg></div>
 </div>
+
+<section id="pause" class="screen" hidden>
+  <h2 data-t="pause">一時停止</h2>
+  <div class="actions"><button id="resume" class="main" data-t="resume">つづける</button><button id="quit" class="sub" data-t="home">タイトルへ</button></div>
+</section>
+
+<section id="offer" class="screen" hidden>
+  <div class="panel">
+    <h2 data-t="retryq">同じ相手ともう一度？</h2>
+    <div class="track"><div id="offerbar"></div></div>
+    <button id="retry" class="main" data-t="retry">広告を見てやり直す</button>
+    <button id="giveup" class="sub" data-t="giveup">結果を見る</button>
+  </div>
+</section>
 
 <section id="result" class="screen" hidden>
   <div class="panel" id="panel">
@@ -73,6 +88,7 @@
   </div>
 </section>
 <div id="toast" role="status"></div>
+<script src="js/ads-config.js"></script><script src="js/build-info.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

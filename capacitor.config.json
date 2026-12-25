@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.kabuto",
+  "appName": "カブトムシ投げ",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#174a52"
+  }
+}
