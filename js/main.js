@@ -357,7 +357,7 @@ function runResult() {
 }
 
 async function share() {
-  const url = `${NATIVE ? 'https://techgymjp.github.io/kabuto/' : location.origin + location.pathname}?lang=${lang()}`, text = `${shareText} ${plainTitle()}`;
+  const url = `${NATIVE ? 'https://techgymjp.github.io/kabuto/' : location.origin + location.pathname}?lang=${lang()}`, text = `${shareText} ${plainTitle()} #techgym`;
   if (NATIVE) { // アプリでは Android の共有メニューを出す
     const Share = plugin('Share'), Files = plugin('Filesystem');
     try {
