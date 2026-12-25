@@ -40,7 +40,7 @@ li::before{content:counter(n);width:34px;height:34px;border-radius:50%;backgroun
 .pc{background:#174a52;border-radius:14px;padding:14px 18px;display:grid;gap:6px;font-size:16px}h3{font-size:17px}
 .touch .pc{display:none}
 /* 勝負中 */
-#count{position:absolute;left:76px;right:76px;top:calc(env(safe-area-inset-top) + 20px);text-align:center;font-size:22px;font-weight:900;text-shadow:0 2px 0 var(--dark)}
+#count{position:absolute;left:76px;right:76px;top:calc(env(safe-area-inset-top) + 20px);text-align:center;font-size:22px;font-weight:800;text-shadow:0 2px 0 var(--dark)}
 #hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 16px) 20px 0;overflow:hidden}
 #word{position:absolute;left:12px;right:12px;top:17%;text-align:center;font-size:clamp(34px,10vw,64px);line-height:1.2;font-weight:900;opacity:0;text-shadow:0 3px 0 var(--dark),0 0 18px #0b2a31}
 #word.on{animation:pop .95s both}#word.warn{color:#ff9a7d}#word.big{color:var(--sap);font-size:clamp(48px,15vw,104px)}
@@ -57,14 +57,14 @@ li::before{content:counter(n);width:34px;height:34px;border-radius:50%;backgroun
 #cue svg{display:block;fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 0 #1c120d)}
 @keyframes up{0%{transform:translateY(26px);opacity:0}40%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
 /* 結果 */
-#result{justify-content:flex-end;pointer-events:none}
+#result{justify-content:safe flex-end;overflow-y:auto;touch-action:pan-y;pointer-events:none}
 .panel{pointer-events:auto;margin:0 auto;width:min(420px,100%);background:rgba(11,42,49,.93);border-radius:24px;padding:22px 20px 20px;display:grid;gap:12px;text-align:center;animation:rise .28s ease-out}
 @keyframes rise{from{transform:translateY(40px);opacity:0}}
 #photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 #photos canvas{width:100%;display:block;border-radius:10px}
 #total{font-size:clamp(38px,11.5vw,56px);font-weight:900;line-height:1.15;color:var(--sap)}
 #far{font-size:22px;font-weight:700;line-height:1.3}
-:lang(ja) :is(#total,#count){font-family:Dela,"Hiragino Sans",sans-serif;font-weight:400}
+:lang(ja) #total{font-family:Dela,"Hiragino Sans",sans-serif;font-weight:400}
 #bestline{font-weight:700}#bestline.rec{color:var(--sap)}
 .panel .sub{background:#1f5a63}.panel .sub:active{background:#174a52}
 :lang(ja) #word.big{font-family:Dela,sans-serif;font-weight:400}
@@ -73,7 +73,7 @@ li::before{content:counter(n);width:34px;height:34px;border-radius:50%;backgroun
 .panel.daily .row{grid-template-columns:1fr}.panel.daily #share{background:var(--sap);color:var(--dark);font-weight:800;font-size:21px;min-height:60px;box-shadow:0 5px 0 #a85f08;margin-bottom:4px}
 #loadtext{text-align:center;max-width:320px}
 #pause{background:rgba(11,42,49,.82);justify-content:center;align-items:center;gap:26px}#pause .actions{margin:0}
-#offer{justify-content:flex-end;pointer-events:none}.panel .track{width:100%}
+#offer{justify-content:safe flex-end;overflow-y:auto;pointer-events:none}.panel .track{width:100%}
 #offerbar{height:100%;background:var(--sap);transform-origin:left}[dir=rtl] #offerbar{transform-origin:right}
 @keyframes drain{to{transform:scaleX(0)}}
 button:disabled{opacity:.5}
@@ -82,4 +82,5 @@ button:disabled{opacity:.5}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 24px);transform:translate(-50%,-90px);background:#fff6e2;color:var(--dark);font-weight:700;padding:10px 20px;border-radius:12px;transition:transform .2s}
 #toast.on{transform:translate(-50%,0)}
 @media(max-height:560px){h1{margin-top:0;font-size:clamp(32px,11vh,60px)}.actions{gap:10px;width:min(520px,100%)}.panel{gap:8px;padding:14px 18px}#total{font-size:32px}h2{font-size:24px}#title{padding-bottom:16px}}
+@media(max-height:480px) and (orientation:landscape){#panel{width:min(640px,100%);grid-template-columns:1fr 1fr;column-gap:14px}#panel .sub{padding-inline:4px}#panel>*{grid-column:1}#panel>#again{grid-column:2;grid-row:1/span 3;align-self:end}#panel>.row{grid-column:2;grid-row:4/span 2;align-self:start}#panel.daily>.row{grid-row:1/span 6;align-self:center}}
 @media(prefers-reduced-motion:reduce){#cue.on svg{animation:none}.panel{animation:none}}
