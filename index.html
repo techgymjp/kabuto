@@ -42,7 +42,7 @@
 <section id="how" class="screen" hidden>
   <div class="sheet">
     <h2 data-t="how">遊び方</h2>
-    <ol><li data-t="s1"></li><li data-t="s2"></li><li data-t="s3"></li><li data-t="s4"></li><li data-t="s5"></li></ol>
+    <ol><li data-t="s1"></li><li data-t="s2"></li><li data-t="s3"></li><li data-t="s4"></li><li data-t="s5"></li><li data-t="s6"></li><li data-t="s7"></li></ol>
     <div class="pc"><h3 data-t="pc"></h3><p data-t="pc1"></p><p data-t="pc2"></p></div>
     <button id="back" class="main" data-t="back">もどる</button>
   </div>
@@ -53,6 +53,7 @@
     <button id="exit" class="round" data-label="home"><svg viewBox="0 0 24 24"><path class="wave" d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="round mute" data-label="sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
   </div>
+  <div id="count"></div>
   <div id="meter" dir="ltr" hidden></div>
   <div id="word" role="status"></div>
   <div id="cue" aria-hidden="true"><svg viewBox="0 0 40 90"><path d="M20 84V12M6 27 20 10l14 17"/></svg></div>
@@ -61,7 +62,8 @@
 <section id="result" class="screen" hidden>
   <div class="panel">
     <h2 id="res"></h2>
-    <p id="dist" dir="ltr"></p>
+    <p id="total"></p>
+    <p id="far"></p>
     <p id="bestline"></p>
     <button id="again" class="main" data-t="again">もう一番</button>
     <div class="row"><button id="share" class="sub" data-t="share">シェア</button><button id="home" class="sub" data-t="home">タイトルへ</button></div>

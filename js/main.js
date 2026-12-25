@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.min.js';
 import { TUNING as T } from './tuning.js';
-import { Bout, FlickDetector } from './rules.js';
+import { Bout, FlickDetector, FoeQueue } from './rules.js';
 import { Beetle } from './beetle.js';
 import { Stage, R, GROUND } from './scene.js';
 import { audio } from './audio.js';
@@ -14,8 +14,11 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.documentElement.classList.toggle('touch', touchOnly);
 apply(detect());
 
-let stage, me, foe, bout = null, screen = 'load', flight = null, resultAt = 0, best = 0, shareText = '', time = 0;
-try { best = parseFloat(localStorage.getItem('kabuto.best')) || 0; } catch {}
+let stage, me, foe, foes, bout = null, screen = 'load', flight = null, resultAt = 0, best = 0, shareText = '', time = 0;
+let run = null;      // いまの勝ち抜き { wins, far, queue }
+let between = null;  // 次の相手が来るまでの間
+let leaving = [];    // 起き上がって帰っていく、投げられた相手
+try { best = parseInt(localStorage.getItem('kabuto.streak'), 10) || 0; } catch {}
 const YM = -1.55; // 自分の位置。相手はここから間合いのぶん上
 
 // ---- 画面 ----
@@ -86,17 +89,50 @@ function placeAll(y0 = YM) {
   me.root.position.set(0, y0, R - 0.02); me.root.rotation.set(0, 0, 0);
   foe.root.position.set(0, y0 + bout.d, R - 0.02); foe.root.rotation.set(0, 0, Math.PI);
 }
-function reset() {
-  bout = new Bout(); flight = null; input.touching = false; input.carry = 0; input.keyFlick = 0; input.idle = 0;
-  for (const b of [me, foe]) { b.resetLegs(); Object.assign(b, { pitch: 0, headPitch: 0, open: 0, flail: 0, height: 0.44, roll: 0, walkAmt: 0 }); b.legs.forEach((l) => { l.k = 0; }); b.root.visible = true; }
-  placeAll(); stage.roll = 0; stage.home(0); $('meter').hidden = true; $('word').className = '';
+function setFoe(kind) {
+  foe = foes[kind]; leaving = leaving.filter((f) => f.b !== foe);
+  foe.clean(); foe.root.visible = true;
+  bout = new Bout(T.foes[kind], run.wins);
+}
+function clearInput() { input.carry = 0; input.keyFlick = 0; input.idle = 0; input.last = input.y; flick.reset(); }
+function count() { $('count').textContent = run.wins ? t('streak').replace('{n}', run.wins) : ''; }
+function reset(kind) {
+  run = { wins: 0, far: 0, queue: new FoeQueue() };
+  flight = between = null; leaving = []; input.touching = false; clearInput();
+  for (const b of Object.values(foes)) b.root.visible = false;
+  me.clean(); me.root.visible = true; me.shownD = T.approach.start;
+  setFoe(kind || run.queue.next()); placeAll(); count();
+  stage.roll = 0; stage.home(0); $('meter').hidden = true; $('word').className = '';
+}
+// 投げた相手を見送りながら、樹液をなめ、次の相手を迎える
+function nextFoe() {
+  leaving.push(flight); flight = null;
+  setFoe(run.queue.next()); foe.root.visible = false;
+  between = { t: 0, y: me.root.position.y, named: false };
+  $('meter').hidden = true; stage.home(0); stage.ease = 3.2; clearInput();
+}
+function updateBetween(dt) {
+  const B = T.between, u = between.t += dt, s = (a, b) => { const x = Math.max(0, Math.min(1, (u - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const up = s(0, 0.45) * (1 - s(B.lick, B.arrive - 0.1)), base = between.y + (YM - between.y) * s(0.3, B.arrive);
+  me.root.position.set(up * 0.35, base + up * 1.9, R - 0.02 - up * 0.02); me.root.rotation.z = -0.3 * up;
+  me.walk += dt * 2.6; me.walkAmt = u < 0.45 || u > B.lick ? 1 : 0;
+  me.pitch *= 1 - Math.min(1, dt * 8); me.height += (0.44 - me.height) * Math.min(1, dt * 8);
+  me.headPitch = u > 0.4 && u < B.lick ? -0.16 + Math.sin(u * 16) * 0.07 : 0;
+  if (u > 0.4 && !between.sip) { between.sip = true; audio.play('sip', 0.8); }
+  const k = s(B.lick * 0.6, B.arrive);
+  foe.root.visible = u > B.lick * 0.6;
+  foe.root.position.set(0, YM + T.approach.start + (1 - k) * 5, R - 0.02); foe.root.rotation.set(0, 0, Math.PI);
+  foe.walk += dt * 2.6; foe.walkAmt = k < 0.98 ? 1 : 0;
+  if (u > B.lick && !between.named) { between.named = true; word(foe.kind); }
+  input.last = input.y; input.carry = 0; input.keyFlick = 0; flick.reset();
+  if (u >= B.arrive) { between = null; me.shownD = bout.d; me.root.rotation.z = 0; me.root.position.x = 0; }
 }
 async function start() {
   if (start.busy) return; start.busy = true;
   await audio.unlock(); // 音が鳴る状態になってから始める
-  audio.play('tap'); reset(); show('play'); start.busy = false;
+  audio.play('tap'); reset(); show('play'); word(foe.kind); start.busy = false;
 }
-function toTitle() { reset(); show('title'); }
+function toTitle() { reset('big'); show('title'); }
 
 const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
 const footOf = (b, i) => b.legs[i].t.getWorldPosition(V(0, 0, 0));
@@ -112,6 +148,7 @@ function handle(e) {
     }
     case 'telegraph': audio.play('ready', 0.8); break;
     case 'oppInsert': audio.play('clack', 0.9, 0.8); stage.shake = 0.1; buzz(20); word('letgo', 'warn'); input.carry = 0; break;
+    case 'blocked': audio.play('clack', 0.9, 1.25); audio.play('dull', 0.5); buzz(15); word('blocked'); stage.shake = 0.07; input.carry = 0; break;
     case 'early': audio.play('dull'); word('early'); stage.shake = 0.08; break;
     case 'slip': audio.play('dull', 0.9, 1.3); audio.play('scratch'); word('slip'); foe.slide = 1; break;
     case 'held': audio.play('scratch', 0.8, 0.7); foe.dizzy = T.opponent.stun; break;
@@ -128,20 +165,22 @@ function launch(b, other, win) {
   flight.q0 = q.quaternion.clone(); flight.axis = V(1, 0.25, 0.1).normalize();
   audio.play('toss'); stage.shake = 0.22; buzz(win ? [30, 40, 60] : 80);
   stage.burst(q.position.clone().add(V(-0.3, 0, 0.6)), 10, { color: ['#8a6242', '#6d4a32'], size: 0.16, speed: 3.2 });
-  if (win) { audio.play('ippon', 0.9); word('win', 'big'); const M = $('meter'); M.hidden = false; M.textContent = meters(0); }
+  if (win) { run.wins++; run.far = Math.max(run.far, bout.result.distance); count(); audio.play('ippon', 0.9); word('win', 'big'); const M = $('meter'); M.hidden = false; M.textContent = meters(0); }
   else { audio.play('lose'); }
 }
 
-function updateFlight(dt, real) {
-  const f = flight, q = f.b.root, F = T.flight;
+// watch: カメラと飛距離の表示が追っているか。帰っていく相手は false
+function updateFlight(f, dt, real, watch) {
+  const cam = (...a) => { if (watch) stage.follow(...a); };
+  const q = f.b.root, F = T.flight;
   f.real += real; f.t += dt;
   if (f.phase === 'air') {
     f.v.y -= F.gravity * dt; q.position.addScaledVector(f.v, dt);
     f.rot += F.spin * dt;
     q.quaternion.setFromAxisAngle(f.axis, f.win ? -f.rot : f.rot).multiply(f.q0);
     f.b.pitch *= 1 - Math.min(1, dt * 6); f.b.headPitch *= 1 - Math.min(1, dt * 6);
-    if (f.real < F.slowmoTime) stage.follow(q.position, 8.2, 0.9, 3);
-    else stage.follow(q.position, f.win ? 7.5 : 6.4, 2.2, 5);
+    if (f.real < F.slowmoTime) cam(q.position, 8.2, 0.9, 3);
+    else cam(q.position, f.win ? 7.5 : 6.4, 2.2, 5);
     if (!f.win && !calm) stage.roll = Math.sin(Math.min(1, f.real / 2) * Math.PI) * 0.9;
     if (!f.leaf && q.position.y < -5.6) { f.leaf = true; audio.play('leaves', 0.9); stage.burst(q.position, 9, { color: ['#3f8f4a', '#5fa650', '#2f7a4c'], size: 0.55, speed: 2.4, up: 0.3 }); }
     if (f.win) $('meter').textContent = meters(f.m * Math.min(1, 1 - Math.pow(1 - Math.min(1, f.real / 2.1), 2)));
@@ -159,34 +198,33 @@ function updateFlight(dt, real) {
       const r = s(0.95, 1.4);
       q.quaternion.slerpQuaternions(f.qLand, f.qBack, s(0, 0.18)).slerp(f.qUp, r);
       q.rotateY(Math.sin(f.t * 16) * 0.12 * (1 - r)); q.position.y = GROUND + 0.62 + Math.sin(r * Math.PI) * 0.7;
-      f.b.flail = 1 - r; stage.follow(q.position, 8, 3.2, 4); stage.goalLook.y -= 1.5; // 結果の枠の上に虫が見える
+      f.b.flail = 1 - r; cam(q.position, 8, 3.2, 4); if (watch) stage.goalLook.y -= f.win ? 0 : 1.5; // 結果の枠の上に虫が見える
       f.b.open = s(1.45, 1.7);
     } else { // 羽を開いて森へ帰る
       if (!f.fly) { f.fly = true; audio.play('wings', 0.8); }
       const u = f.t - 1.7; f.b.open = 1; f.b.flail = Math.min(0.6, u);
       q.position.x -= dt * u * 2.2; q.position.y += dt * (1.4 + u * 2.2); q.position.z -= dt * u * 2.2;
       q.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.6, 0.3, 0.9)), Math.min(1, dt * 2.5));
-      stage.goalLook.set(q.position.x, Math.min(q.position.y, GROUND + 5) - 1.5, q.position.z);
+      if (watch) stage.goalLook.set(q.position.x, Math.min(q.position.y, GROUND + 5) - 1.5, q.position.z);
       if (q.position.y > GROUND + 16) q.visible = false;
     }
   }
-  const done = f.phase === 'down' && (f.t > (f.win ? 1.9 : 1.7) || (f.skip && f.t > 0.1));
-  if (screen === 'play' && (done || (f.skip && f.real > 1.4))) result();
+  if (!watch || screen !== 'play') return;
+  if (f.win) { if (f.phase === 'down' && f.t > T.between.flyShown || (f.skip && f.real > 1.4)) nextFoe(); }
+  else if (f.phase === 'down' && f.t > 1.7 || (f.skip && f.real > 1.4)) result();
   f.skip = false;
 }
 
 function result() {
-  const r = bout.result;
-  $('res').textContent = t(r.win ? 'win' : 'lose');
-  $('dist').hidden = $('bestline').hidden = !r.win;
-  if (r.win) {
-    const rec = r.distance > best;
-    if (rec) { best = r.distance; try { localStorage.setItem('kabuto.best', best); } catch {} }
-    $('dist').textContent = meters(r.distance);
-    $('bestline').textContent = rec ? t('newbest') : `${t('best')} ${meters(best)}`;
-    $('bestline').className = rec ? 'rec' : '';
-  }
-  shareText = r.win ? t('shareWin').replace('{d}', meters(r.distance)) : t('shareLose');
+  const n = run.wins, rec = n > best;
+  if (rec) { best = n; try { localStorage.setItem('kabuto.streak', String(best)); } catch {} }
+  const streak = t('streak').replace('{n}', n), far = `${t('far')} ${meters(run.far)}`;
+  $('res').textContent = t('lose');
+  $('total').textContent = streak;
+  $('far').textContent = far; $('far').hidden = !n;
+  $('bestline').textContent = rec ? t('newbest') : `${t('best')}: ${t('streak').replace('{n}', best)}`;
+  $('bestline').className = rec ? 'rec' : ''; $('bestline').hidden = !best;
+  shareText = n ? `${streak} / ${far}` : t('shareLose');
   resultAt = now(); show('result');
   $('again').focus({ preventScroll: true });
 }
@@ -218,17 +256,19 @@ function updateBout(dt) {
   for (const b of [me, foe]) { b.walkAmt = lerp(b.walkAmt || 0, moved > 0.001 && S === 'approach' && b === me ? 1 : 0, 12); }
   me.walk += moved * 2.4;
   const tr = Math.sin(time * 38);
+  // クワガタは、仕掛ける直前とすきのあいだだけ、大あごが開く
+  foe.jaw = lerp(foe.jaw, S === 'grapple' ? 0.75 : S === 'defend' ? 0.1 : bout.tele >= 0 ? 1.15 : bout.stun > 0 ? 0.9 : 0, 16);
   let mp = 0, mh = 0, fp = 0, fh = 0, mH = 0.44, fH = 0.44, roll = 0;
   if (S === 'grapple') {
     const n = bout.oppUp, o = bout.ownUp;
     const strain = Math.min(1, bout.t / 1.4);
     fp = 0.1 + strain * 0.12 + n * 0.115 + tr * 0.008 * n; fH = 0.5 + n * 0.035;
-    mp = -0.05 + strain * 0.1 + o * 0.13 + tr * 0.012 * (1 + o); mh = -0.3 + strain * 0.42; fh = 0.2; roll = Math.sin(time * 9) * 0.03 * n;
+    mp = -0.05 + strain * 0.1 + o * 0.13 + tr * 0.012 * (1 + o); mh = -0.3 + strain * 0.42; fh = 0.2; roll = Math.sin(time * 9) * 0.02 * n + bout.opp.reduce((a, u, i) => a + (u ? (i % 2 ? -1 : 1) : 0), 0) * 0.13; // 足が浮いた側が持ち上がる
   } else if (S === 'defend') {
     const o = bout.ownUp; mp = 0.12 + o * 0.17 + tr * 0.012; mh = 0.25; fh = -0.1 + Math.min(0.3, bout.t * 0.3); fp = 0.05; mH = 0.46; if (!inp.touching) { mp = 0.08 + tr * 0.01; mH = 0.36; }
   } else if (S === 'stagger') { mp = 0.28 * Math.max(0, 1 - bout.t * 2); mh = 0.35; if (bout.tele >= 0) { fh = 0.55; fp = -0.05; } }
   else {
-    if (bout.tele >= 0) { fh = 0.55; fp = -0.08; foe.root.position.y -= 0.12 * Math.sin(Math.min(1, bout.tele / T.opponent.telegraph) * 3); }
+    if (bout.tele >= 0) { fh = 0.55; fp = -0.08; foe.root.position.y -= 0.12 * Math.sin(Math.min(1, bout.tele / bout.foe.telegraph) * 3); }
     else if (bout.stun > 0) { fp = 0.2; fh = 0.3 + Math.sin(time * 12) * 0.18; }
     else if (bout.near) fh = 0.12 + Math.sin(time * 3) * 0.05;
     else fh = -0.12 + Math.sin(time * 7) * 0.05; // 樹液をなめる
@@ -237,7 +277,7 @@ function updateBout(dt) {
   foe.slide = lerp(foe.slide || 0, 0, 3); foe.root.position.x = foe.slide * 0.35; foe.root.rotation.z = Math.PI + foe.slide * 0.35; foe.root.position.y -= foe.slide * 0.3;
   me.pitch = lerp(me.pitch, mp, 13); me.headPitch = lerp(me.headPitch, mh, 14); me.height = lerp(me.height, mH, 10);
   foe.pitch = lerp(foe.pitch, fp, 12); foe.headPitch = lerp(foe.headPitch, fh, 14); foe.height = lerp(foe.height, fH, 10); foe.roll = lerp(foe.roll, roll, 10);
-  if (S === 'grapple' || S === 'defend') { stage.duel(); } else stage.home(0);
+  if (S === 'grapple' || S === 'defend') { stage.duel(bout.foe.scale); } else stage.home(0);
   input.idle = S === 'approach' && !inp.touching ? input.idle + dt : 0;
   $('cue').classList.toggle('on', input.idle > 1.2 && bout.stun <= 0);
 }
@@ -259,11 +299,14 @@ function frame(ms) {
   let dt = real;
   if (bout.state === 'over' && flight) {
     if (flight.real < T.flight.slowmoTime) dt *= T.flight.slowmo;
-    updateFlight(dt, real);
-  } else if (screen === 'play') updateBout(dt);
+    updateFlight(flight, dt, real, true);
+  } else if (between && screen === 'play') updateBetween(dt);
+  else if (screen === 'play') updateBout(dt);
   else { foe.headPitch = -0.12 + Math.sin(time * 7) * 0.05; me.headPitch = Math.sin(time * 1.3) * 0.1; }
-  $('cue').classList.toggle('on', screen === 'play' && bout.state === 'approach' && input.idle > 1.2 && bout.stun <= 0);
-  me.update(dt); foe.update(dt);
+  for (const f of leaving) updateFlight(f, dt, real, false);
+  leaving = leaving.filter((f) => f.b.root.visible);
+  $('cue').classList.toggle('on', screen === 'play' && !between && bout.state === 'approach' && input.idle > 1.2 && bout.stun <= 0);
+  me.update(dt); for (const b of Object.values(foes)) if (b.root.visible) b.update(dt);
   stage.update(dt, real, time); stage.render();
 }
 
@@ -279,10 +322,12 @@ async function boot() {
   const bar = (v) => { $('bar').style.transform = `scaleX(${v})`; };
   const wait = () => new Promise((r) => setTimeout(r));
   stage = new Stage(cv, lite); bar(0.2); await wait();
-  me = new Beetle({ color: '#a8482a', player: true, lite }); foe = new Beetle({ color: '#6a3a38', player: false, lite });
-  stage.scene.add(me.root, foe.root); reset();
+  me = new Beetle({ kind: 'me', lite }); foes = {};
+  for (const [k, v] of Object.entries(T.foes)) { foes[k] = new Beetle({ kind: k, scale: v.scale, lite }); stage.scene.add(foes[k].root); }
+  stage.scene.add(me.root); reset('big');
+  for (const b of Object.values(foes)) { b.root.visible = true; b.root.position.set(0, 1, R); b.update(0); }
   foe.wings.forEach((w) => { w.visible = true; }); foe.setLeg(0, 1); me.setLeg(0, 1); // 途中で引っかからないよう、全素材を先に準備
-  stage.update(0, 1, 0); stage.renderer.compile(stage.scene, stage.camera); stage.render(); reset(); bar(0.4);
+  stage.update(0, 1, 0); stage.renderer.compile(stage.scene, stage.camera); stage.render(); reset('big'); bar(0.4);
   await audio.load((p) => bar(0.4 + p * 0.6));
   await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]);
   addEventListener('resize', () => { stage.resize(); fitTitle(); });
@@ -292,7 +337,7 @@ async function boot() {
   $('home').onclick = toTitle; $('exit').onclick = toTitle; $('share').onclick = share;
   for (const b of document.querySelectorAll('.mute')) b.onclick = () => { audio.unlock(); audio.toggle(); showMute(); };
   document.addEventListener('visibilitychange', () => { audio.pause(document.hidden); input.touching = false; input.key = false; });
-  if (new URLSearchParams(location.search).has('debug')) window.kabuto = { get bout() { return bout; }, get flight() { return flight; }, get screen() { return screen; }, stage, me, foe, input, start, reset, T };
+  if (new URLSearchParams(location.search).has('debug')) window.kabuto = { get bout() { return bout; }, get flight() { return flight; }, get between() { return between; }, get run() { return run; }, get foe() { return foe; }, setFoe(k) { for (const b of Object.values(foes)) b.root.visible = false; setFoe(k); placeAll(); }, get screen() { return screen; }, stage, me, input, start, reset, T };
   show('title'); requestAnimationFrame(frame);
 }
 boot().catch((e) => { console.error(e); $('loadtext').textContent = 'WebGL error'; });

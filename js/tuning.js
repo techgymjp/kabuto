@@ -1,8 +1,21 @@
 // 遊びの手ざわりは、すべてこのファイルで調整する。時間は秒、距離は「虫の体半分」くらいが1。
 export const TUNING = {
+  // 相手の種類。
+  //  insertAt 差し込みが決まる間合い / noticeAt 警戒する間合い / patience 警戒してから仕掛けるまで
+  //  telegraph 仕掛ける前の構え（この間に差し込めば先手） / pace 足が浮く遅さ / order 足が浮く順
+  //  regrip 何本目のあとに、どの確率で踏ん張り直すか / window 4本目が浮いてから投げ返されるまで
+  //  far 飛距離の倍率 / guard あごを閉じているあいだは差し込めない
+  foes: {
+    kana: { scale: 0.74, insertAt: 2.3, noticeAt: 3.6, patience: [2.2, 3.4], telegraph: 0.7, pace: 0.8, order: 'front', regrip: {}, window: [1.0, 1.3], far: 1.35 },
+    noko: { scale: 1.0, insertAt: 2.5, noticeAt: 4.0, patience: [0.7, 1.6], telegraph: 0.9, pace: 1.0, order: 'side', regrip: { 3: 0.45 }, window: [0.8, 1.05], far: 1.0, guard: true },
+    big: { scale: 1.22, insertAt: 2.8, noticeAt: 4.4, patience: [0.7, 1.3], telegraph: 0.5, pace: 1.2, order: 'front', regrip: { 2: 0.4, 3: 0.6 }, window: [0.75, 1.0], far: 0.85 },
+  },
+  firstFoes: ['kana', 'noko', 'big'], // 最初の3匹の順。そのあとは3匹ごとに混ぜる
+  // 3匹抜くごとに、少しずつ手ごわくなる
+  level: { window: 0.08, minWindow: 0.45, patience: 0.1, minPatience: 0.5, regrip: 0.08 },
+  between: { flyShown: 0.9, lick: 1.0, arrive: 1.9 }, // 落ちた相手を見せる時間、樹液をなめる時間、次の相手が来るまで
   approach: {
     start: 4.7,          // 開始時の間合い
-    insertAt: 2.5,       // ここまで近づくと角が差し込まれる
     max: 5.4,            // これ以上は下がれない
     dragGain: 9,         // 画面の高さぶんなぞると進む距離
     maxSpeed: 5.5,       // なぞったときの最高速度
@@ -12,7 +25,6 @@ export const TUNING = {
     legGaps: [0.32, 0.28, 0.32, 0.38, 0.5, 0.55], // 相手の足が1本ずつ浮く間隔
     gapJitter: [0.75, 1.3],  // 1本ごとのばらつき（覚えて連打、を防ぐ）
     paceJitter: [0.85, 1.4], // 1回ごとの全体の速さ
-    regripChance: 0.4,       // 3本目のあと、相手が踏ん張り直す確率
     regripDown: 0.28, regripUp: 0.32,
     stunBonus: 0.3,          // すきに差し込んだとき、早く浮く秒数
     releaseGrace: 0.25,      // 指を離しても組んだままでいられる時間
@@ -21,13 +33,9 @@ export const TUNING = {
     ippon: 4,            // この本数以上で投げが決まる
     slip: 3,             // この本数なら、少しずり落ちるだけ
     ownLimit: 3,         // 自分の足がこの本数浮くと投げ返される
-    window: [0.75, 1.0], // 相手の4本目が浮いてから、投げ返されるまでの時間
   },
   opponent: {
-    noticeAt: 3.9,           // この間合いで相手が警戒する
-    patience: [1.0, 2.0],    // 警戒してから先に仕掛けてくるまで
     farPatience: [4.5, 7],   // 離れたままのとき、降りてくるまで
-    telegraph: 0.5,          // 仕掛ける前の構え（この間に差し込めば勝ち）
     ownLegTimes: [0.5, 0.85, 1.2], // 差し込まれて、指を離さないと足が浮く時刻
     holdTime: 1.1,           // しがみついて耐える時間
     stun: 1.3,               // 耐えたあとの、相手のすき

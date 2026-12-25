@@ -128,7 +128,7 @@ export class Stage {
     const x = -0.35;
     this.goalPos = V(x + Math.sin(AZ) * dist, y + look + lift, 3 + Math.cos(AZ) * dist); this.goalLook = V(x, y + look, 3);
   }
-  duel() { this.view(0, 9.9, 0.7, 0.9); } // 組んだら寄る。足先まで画面に入る距離
+  duel(scale) { this.view(0, 9.9 + Math.max(0, scale - 1) * 9, 0.7, 0.9); } // 組んだら寄る。足先まで画面に入る距離
   follow(p, dist, lift, ease = 3) {
     this.goalPos = V(p.x + Math.sin(AZ) * dist, Math.max(GROUND + 1.6, p.y + lift), Math.max(p.z + Math.cos(AZ) * dist, 4.6)); this.goalLook = p.clone(); this.ease = ease;
   }

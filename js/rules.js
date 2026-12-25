@@ -3,8 +3,13 @@
 import { TUNING as T } from './tuning.js';
 
 export class Bout {
-  constructor(rnd = Math.random) {
+  constructor(foe, wins = 0, rnd = Math.random) {
     this.rnd = rnd;
+    this.foe = foe;
+    const L = T.level, lv = Math.floor(wins / 3);
+    this.kWindow = Math.max(L.minWindow, 1 - L.window * lv);
+    this.kPatience = Math.max(L.minPatience, 1 - L.patience * lv);
+    this.addRegrip = L.regrip * lv;
     this.d = T.approach.start;
     this.opp = [0, 0, 0, 0, 0, 0];
     this.own = [0, 0, 0, 0, 0, 0];
@@ -23,10 +28,14 @@ export class Bout {
   toApproach(wait) {
     this.go('approach');
     this.tele = -1;
-    this.near = this.d < T.opponent.noticeAt;
-    this.wait = wait ?? this.range(this.near ? T.opponent.patience : T.opponent.farPatience);
+    this.near = this.d < this.foe.noticeAt;
+    this.wait = wait ?? (this.near ? this.patience() : this.range(T.opponent.farPatience));
     this.opp.fill(0); this.own.fill(0);
   }
+
+  patience() { return this.range(this.foe.patience) * this.kPatience; }
+  // あごを閉じて守っているか
+  get guarded() { return !!this.foe.guard && this.tele < 0 && this.stun <= 0; }
 
   // input: { touching, advance(進みたい距離), flick(0なら無し、0〜1) }
   update(dt, input) {
@@ -39,19 +48,22 @@ export class Bout {
   approach(dt, inp) {
     const step = Math.max(-T.approach.maxSpeed * dt, Math.min(T.approach.maxSpeed * dt, inp.advance));
     this.d = Math.min(T.approach.max, this.d - step);
-    if (this.d <= T.approach.insertAt && step > 0) return this.startGrapple();
-    this.d = Math.max(T.approach.insertAt, this.d);
+    if (this.d <= this.foe.insertAt && step > 0) {
+      if (!this.guarded) return this.startGrapple();
+      this.d = this.foe.insertAt + 1; this.wait = Math.min(this.wait, 0.7); this.emit('blocked');
+    }
+    this.d = Math.max(this.foe.insertAt, this.d);
     if (this.stun > 0) return;
 
     if (this.tele >= 0) {
       this.tele += dt;
-      if (this.tele >= T.opponent.telegraph) {
+      if (this.tele >= this.foe.telegraph) {
         this.go('defend'); this.held = 0; this.emit('oppInsert');
       }
       return;
     }
-    const near = this.d < T.opponent.noticeAt;
-    if (near && !this.near) this.wait = Math.min(this.wait, this.range(T.opponent.patience));
+    const near = this.d < this.foe.noticeAt;
+    if (near && !this.near) this.wait = Math.min(this.wait, this.patience());
     this.near = near;
     this.wait -= dt;
     if (this.wait <= 0) { this.tele = 0; this.emit('telegraph'); }
@@ -59,23 +71,26 @@ export class Bout {
 
   startGrapple() {
     const L = T.lift, side = this.rnd() < 0.5 ? 0 : 1;
-    const order = [side, 1 - side, 2 + side, 3 - side, 4 + side, 5 - side];
-    const pace = this.range(L.paceJitter);
+    const order = this.foe.order === 'side'
+      ? [side, 2 + side, 4 + side, 1 - side, 3 - side, 5 - side]  // 片側から順に
+      : [side, 1 - side, 2 + side, 3 - side, 4 + side, 5 - side]; // 前から順に
+    const pace = this.range(L.paceJitter) * this.foe.pace;
     let t = 0;
     this.plan = [];
     order.forEach((leg, i) => {
       t += L.legGaps[i] * pace * this.range(L.gapJitter);
       this.plan.push({ t, leg, up: 1 });
       if (i === 3) this.t4 = t;
-      if (i === 2 && this.rnd() < L.regripChance) {
+      const chance = this.foe.regrip[i + 1];
+      if (chance && this.rnd() < chance + this.addRegrip) {
         t += L.regripDown; this.plan.push({ t, leg, up: 0 });
         t += L.regripUp; this.plan.push({ t, leg, up: 1 });
       }
     });
-    this.tLose = this.t4 + this.range(T.judge.window);
+    this.tLose = this.t4 + this.range(this.foe.window) * this.kWindow;
     const o = this.rnd() < 0.5 ? 0 : 1;
     this.ownPlan = [0.45, 0.74, 1].map((k, i) => ({ t: this.tLose * k, leg: [o, 1 - o, 2 + o][i], up: 1 }));
-    this.d = T.approach.insertAt;
+    this.d = this.foe.insertAt;
     this.go('grapple');
     if (this.stun > 0) this.t = L.stunBonus;
     this.stun = 0; this.loose = 0;
@@ -95,7 +110,7 @@ export class Bout {
     if (!inp.touching) {
       this.t -= dt; // 力を抜いているあいだは進まない
       this.loose += dt;
-      if (this.loose > T.lift.releaseGrace) { this.d = 3.1; this.toApproach(); this.emit('letGo'); }
+      if (this.loose > T.lift.releaseGrace) { this.d = this.foe.insertAt + 0.6; this.toApproach(); this.emit('letGo'); }
       return;
     }
     this.loose = 0;
@@ -108,24 +123,24 @@ export class Bout {
     const n = this.oppUp, D = T.distance;
     if (n >= T.judge.ippon) {
       const wait = Math.max(0, Math.min(1, (this.t - this.t4) / (this.tLose - this.t4)));
-      const m = D.base + (n - 4) * D.perLeg + power * D.power + wait * D.wait;
+      const m = (D.base + (n - 4) * D.perLeg + power * D.power + wait * D.wait) * this.foe.far;
       this.result = { win: true, distance: Math.round(m * 10) / 10, power };
       this.go('over'); this.emit('win');
     } else if (n >= T.judge.slip) {
-      this.d = 3.6; this.toApproach(); this.stun = 0.9; this.emit('slip');
+      this.d = this.foe.insertAt + 1.1; this.toApproach(); this.stun = 0.9; this.emit('slip');
     } else {
-      this.d = 3.3; this.go('stagger'); this.tele = -1; this.opp.fill(0); this.own.fill(0); this.emit('early');
+      this.d = this.foe.insertAt + 0.8; this.go('stagger'); this.tele = -1; this.opp.fill(0); this.own.fill(0); this.emit('early');
     }
   }
 
   // 早すぎた罰。すきのあいだに、必ず反撃が来る
   stagger() {
-    if (this.tele < 0 && this.t >= T.stagger - T.opponent.telegraph) { this.tele = 0; this.emit('telegraph'); }
+    if (this.tele < 0 && this.t >= T.stagger - 0.5) { this.tele = 0; this.emit('telegraph'); }
     if (this.t >= T.stagger) { this.go('defend'); this.held = 0; this.emit('oppInsert'); }
   }
 
   defend(dt, inp) {
-    this.d += (T.approach.insertAt - this.d) * Math.min(1, dt * 12);
+    this.d += (this.foe.insertAt - this.d) * Math.min(1, dt * 12);
     if (inp.touching) {
       this.held += dt;
       const n = T.opponent.ownLegTimes.filter((t) => t <= this.held).length;
@@ -136,11 +151,25 @@ export class Bout {
       if (this.ownUp >= T.judge.ownLimit) return this.lose();
     }
     if (this.t >= T.opponent.holdTime + this.held) {
-      this.d = 3.2; this.toApproach(); this.stun = T.opponent.stun; this.emit('held');
+      this.d = this.foe.insertAt + 0.7; this.toApproach(); this.stun = T.opponent.stun; this.emit('held');
     }
   }
 
   lose() { this.result = { win: false }; this.go('over'); this.emit('lose'); }
+}
+
+// 次の相手を決める。最初の3匹は決まった順、そのあとは3匹ごとに混ぜ、同じ相手は続けない
+export class FoeQueue {
+  constructor(rnd = Math.random) { this.rnd = rnd; this.bag = [...T.firstFoes]; this.last = null; }
+  next() {
+    if (!this.bag.length) {
+      const b = Object.keys(T.foes);
+      for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(this.rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+      if (b[0] === this.last) b.push(b.shift());
+      this.bag = b;
+    }
+    return (this.last = this.bag.shift());
+  }
 }
 
 // 指の動きから「はじき」を見分ける。長さは画面の高さを1とする。

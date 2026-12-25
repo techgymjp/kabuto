@@ -66,6 +66,9 @@ const RECIPES = {
       d[i] = (x * 2 - 1 + 0.3 * noise()) * 0.32 * Math.min(1, t * 8) * Math.max(0, 1 - t / 1.6);
     }
   }),
+  sip: () => make(0.5, (d) => { // 樹液をなめる小さな音
+    for (let i = 0; i < d.length; i++) { const t = i / SR, u = t % 0.16; d[i] = Math.sin(TAU * (520 * u + 1500 * u * u)) * 0.22 * Math.exp(-u * 34); }
+  }),
   tap: () => make(0.07, (d) => { for (let i = 0; i < d.length; i++) { const t = i / SR; d[i] = Math.sin(TAU * 720 * t) * 0.35 * Math.exp(-t * 70); } }),
 };
 
